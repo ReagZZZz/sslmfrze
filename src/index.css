@@ -1,0 +1,139 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   DESIGN SYSTEM OFFICIEL — MFR DE SAINT-SAUVEUR-VILLAGES
+   Charte graphique MFR (Ocre RVB 206/171/93, Soleil 236/199/71, Sable 223/215/205,
+   Pantone Black 6 C, Pantone 535 C) + Accessibilité RGAA AA/AAA
+   ========================================================================== */
+
+@theme {
+  /* Typographies officielles MFR */
+  --font-display: "Roboto Slab", Georgia, serif;
+  --font-sans: "Roboto", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  /* Couleur principale — Ocre MFR */
+  --color-mfr-ocre: #ceab5d;
+  --color-mfr-ocre-hover: #bfa051;
+  --color-mfr-ocre-deep: #8b651b;
+  --color-mfr-ocre-darker: #6e4f14;
+  --color-mfr-ocre-soft: #fbf7ee;
+  --color-mfr-ocre-tint: #f4ebd4;
+
+  /* Accent lumineux & Fonds naturels */
+  --color-mfr-soleil: #ecc747;
+  --color-mfr-sable: #f7f4ef;
+  --color-mfr-sable-medium: #ede6dc;
+  --color-mfr-sable-border: #dfd7cd;
+  --color-mfr-blanc: #ffffff;
+
+  /* Contrastes forts (Pantone Black 6 C) */
+  --color-mfr-anthracite: #101820;
+  --color-mfr-charbon: #222c36;
+  --color-mfr-gris-texte: #4a5562;
+  --color-mfr-gris-doux: #687584;
+
+  /* Gamme complémentaire par filière (contrastes AA vérifiés) */
+  --color-mfr-sauge: #2f634a;
+  --color-mfr-sauge-soft: #edf5f0;
+  --color-mfr-ardoise: #2b4c65;
+  --color-mfr-ardoise-soft: #ecf2f7;
+  --color-mfr-ardoise-clair: #9eafc1;
+  --color-mfr-terracotta: #a44a2f;
+  --color-mfr-terracotta-soft: #fbf0ec;
+  --color-mfr-prune: #5a3f6b;
+  --color-mfr-prune-soft: #f3eff7;
+}
+
+:root {
+  color-scheme: light;
+  scroll-behavior: smooth;
+}
+
+html {
+  font-family: var(--font-sans);
+  color: var(--color-mfr-anthracite);
+  background-color: var(--color-mfr-blanc);
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.015em;
+}
+
+/* Lien d'évitement RGAA (navigation clavier) */
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 1rem;
+  z-index: 100;
+  background: var(--color-mfr-anthracite);
+  color: var(--color-mfr-blanc);
+  padding: 0.75rem 1.25rem;
+  border-radius: 0.5rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: top 0.15s ease;
+}
+
+.skip-link:focus {
+  top: 1rem;
+  outline: 3px solid var(--color-mfr-ocre);
+  outline-offset: 2px;
+}
+
+/* Focus clavier haute visibilité (RGAA 10.7) */
+:focus-visible {
+  outline: 3px solid var(--color-mfr-ocre-deep);
+  outline-offset: 2px;
+}
+
+/* Animations douces et micro-interactions Web 5.0 */
+@keyframes fadeUpIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeUpIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Respect des préférences d'accessibilité */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Impression propre des plaquettes de formation (PDF via navigateur) */
+@media print {
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #101820 !important;
+  }
+  .print-sheet {
+    box-shadow: none !important;
+    border: 1px solid #dfd7cd !important;
+    padding: 0 !important;
+  }
+}
