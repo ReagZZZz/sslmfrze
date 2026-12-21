@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   Award,
   Briefcase,
@@ -79,18 +79,51 @@ export const FormationDetailModal: React.FC<FormationDetailModalProps> = ({
   onClose,
   onPreRegister,
 }) => {
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const isOpen = formation !== null;
+
+  // Focus : placé sur le bouton Fermer à l'ouverture, piégé dans la fenêtre (Tab / Maj+Tab),
+  // puis rendu à l'élément déclencheur à la fermeture.
   useEffect(() => {
-    if (!formation) return;
+    if (!isOpen) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    closeButtonRef.current?.focus();
+
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        onCloseRef.current();
+        return;
+      }
+      if (e.key !== 'Tab' || !dialogRef.current) return;
+      const focusables = Array.from(
+        dialogRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter((el) => el.offsetParent !== null);
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const active = document.activeElement;
+      if (e.shiftKey && (active === first || !dialogRef.current.contains(active))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (active === last || !dialogRef.current.contains(active))) {
+        e.preventDefault();
+        first.focus();
+      }
     };
+
     document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', onKeyDown);
     return () => {
       document.body.style.overflow = '';
       window.removeEventListener('keydown', onKeyDown);
+      if (previouslyFocused?.isConnected) previouslyFocused.focus();
     };
-  }, [formation, onClose]);
+  }, [isOpen]);
 
   if (!formation) return null;
 
@@ -102,6 +135,7 @@ export const FormationDetailModal: React.FC<FormationDetailModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="modal-formation-title"
+      ref={dialogRef}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -129,6 +163,7 @@ export const FormationDetailModal: React.FC<FormationDetailModalProps> = ({
 
           <button
             type="button"
+            ref={closeButtonRef}
             onClick={onClose}
             aria-label="Fermer la fiche formation"
             className="no-print p-2 rounded-xl border border-[#DFD7CD] text-[#222C36] hover:bg-[#F7F4EF] cursor-pointer shrink-0"

@@ -17,15 +17,21 @@ const PAGE_TITLES: Record<PageId, string> = {
   contact: 'Contact, Accès & Pré-inscription | MFR de Saint-Sauveur-Villages (50)',
 };
 
-function parseHashPage(): PageId {
-  const hash = window.location.hash.replace('#', '') as PageId;
-  if (hash in PAGE_TITLES) return hash;
-  return 'accueil';
+function isPageId(value: string): value is PageId {
+  return Object.prototype.hasOwnProperty.call(PAGE_TITLES, value);
+}
+
+// Renvoie la page désignée par le hash, `accueil` si le hash est vide, ou null
+// si le hash est une ancre interne (ex. #deposer-offre) qui ne doit pas changer de page.
+function parseHashPage(): PageId | null {
+  const hash = window.location.hash.replace(/^#/, '');
+  if (!hash) return 'accueil';
+  return isPageId(hash) ? hash : null;
 }
 
 export const App: React.FC = () => {
   const [currentPage, setCurrentPage] = useState<PageId>(() =>
-    typeof window !== 'undefined' ? parseHashPage() : 'accueil'
+    typeof window !== 'undefined' ? parseHashPage() ?? 'accueil' : 'accueil'
   );
   const [selectedProfile, setSelectedProfile] = useState<UserProfile>('eleve');
   const [formationFilterLevel, setFormationFilterLevel] = useState<FormationLevel | 'Tous'>('Tous');
@@ -35,7 +41,8 @@ export const App: React.FC = () => {
   useEffect(() => {
     document.title = PAGE_TITLES[currentPage];
     const onHashChange = () => {
-      setCurrentPage(parseHashPage());
+      const page = parseHashPage();
+      if (page) setCurrentPage(page);
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
@@ -59,7 +66,16 @@ export const App: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-[#101820]">
-      <a href="#contenu-principal" className="skip-link">
+      <a
+        href="#contenu-principal"
+        className="skip-link"
+        onClick={(e) => {
+          e.preventDefault();
+          const main = document.getElementById('contenu-principal');
+          main?.focus();
+          main?.scrollIntoView();
+        }}
+      >
         Aller directement au contenu principal
       </a>
 

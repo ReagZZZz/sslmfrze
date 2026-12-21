@@ -174,7 +174,8 @@ app.use((req, res, next) => {
 });
 
 const portArg = process.argv.find((a) => a.startsWith('--port='))?.split('=')[1];
-const port = Number(process.env.PORT || portArg) || 8080;
+// --port (CLI, utilisé par `npm run server` en dev) prime sur PORT (.env / Cloud Run).
+const port = Number(portArg || process.env.PORT) || 8080;
 const host = process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1';
 
 app.listen(port, host, () => {

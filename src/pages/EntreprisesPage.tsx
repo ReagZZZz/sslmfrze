@@ -32,6 +32,12 @@ export const EntreprisesPage: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submittedOffer, setSubmittedOffer] = useState<SubmittedOffer | null>(null);
 
+  // Défilement vers une section sans modifier le hash (réservé au routage des pages).
+  const scrollToSection = (e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
+    e.preventDefault();
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   const handleOfferSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
@@ -94,6 +100,7 @@ export const EntreprisesPage: React.FC = () => {
             <div className="flex flex-wrap gap-3">
               <a
                 href="#deposer-offre"
+                onClick={(e) => scrollToSection(e, 'deposer-offre')}
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#CEAB5D] hover:bg-[#BFA051] text-[#101820] font-bold text-sm transition-colors"
               >
                 <Briefcase className="w-4 h-4" aria-hidden="true" />
@@ -101,6 +108,7 @@ export const EntreprisesPage: React.FC = () => {
               </a>
               <a
                 href="#taxe-apprentissage"
+                onClick={(e) => scrollToSection(e, 'taxe-apprentissage')}
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#101820] hover:bg-[#222C36] text-white font-bold text-sm transition-colors"
               >
                 <Coins className="w-4 h-4 text-[#ECC747]" aria-hidden="true" />
@@ -215,7 +223,7 @@ export const EntreprisesPage: React.FC = () => {
       </section>
 
       {/* Taxe d'apprentissage SOLTéA */}
-      <section id="taxe-apprentissage" className="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section id="taxe-apprentissage" className="scroll-mt-32 py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="rounded-3xl bg-[#101820] text-white p-7 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-7 space-y-4">
             <p className="text-xs font-bold uppercase tracking-widest text-[#ECC747]">
@@ -246,7 +254,7 @@ export const EntreprisesPage: React.FC = () => {
       </section>
 
       {/* Formulaire de dépôt d'offre */}
-      <section id="deposer-offre" className="py-16 bg-[#FBF7EE] border-t border-[#E6D19F]">
+      <section id="deposer-offre" className="scroll-mt-32 py-16 bg-[#FBF7EE] border-t border-[#E6D19F]">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           <div className="space-y-2">
             <p className="text-xs font-bold uppercase tracking-widest text-[#8B651B]">
