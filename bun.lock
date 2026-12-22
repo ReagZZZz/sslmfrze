@@ -7,6 +7,7 @@
       "dependencies": {
         "@fontsource-variable/roboto": "^5.3.1",
         "@fontsource-variable/roboto-slab": "^5.3.1",
+        "@fontsource/knewave": "^5.3.1",
         "@vis.gl/react-google-maps": "^1.5.2",
         "express": "^4.21.2",
         "lucide-react": "^0.475.0",
@@ -142,6 +143,8 @@
     "@fontsource-variable/roboto": ["@fontsource-variable/roboto@5.3.1", "", {}, "sha512-EwmnbMFAw4WSkTuo6P2UFdOxW5EEN/A2dVMWy1w22/NXbH2yo0opHgaN95lbdKYoGsWBv11LbTesm8oX42DijQ=="],
 
     "@fontsource-variable/roboto-slab": ["@fontsource-variable/roboto-slab@5.3.1", "", {}, "sha512-W9QZZGzQsa+mcyrW46G3E40JefYtyqxIkIFnLO5NZknFKK4W6XrBCWaH4r8vADf0rNPhRXyy4zzZJulD+FVArw=="],
+
+    "@fontsource/knewave": ["@fontsource/knewave@5.3.1", "", {}, "sha512-4zi8Ld1g+ik03A4XyViyjX73BCad2qkOrkUJAxrSgp4YRQ/W2qkaYZXbZ1178J3VcG14uDaS7GIwv7nFZW2aFQ=="],
 
     "@googlemaps/js-api-loader": ["@googlemaps/js-api-loader@2.1.3", "", { "dependencies": { "@types/google.maps": "^3.65.3" } }, "sha512-1t6umwRufEGzIPjHPjPeuuY1dCal0zU2bZeomkf4OA0MprFdlKCnXY3zeFkzDaCvKjwbFubeapm61P5+EbrAoA=="],
 
