@@ -1,4 +1,10 @@
-export type PageId = 'accueil' | 'formations' | 'vie-mfr' | 'entreprises' | 'contact';
+export type PageId =
+  | 'accueil'
+  | 'formations'
+  | 'vie-mfr'
+  | 'entreprises'
+  | 'contact'
+  | 'mentions-legales';
 export type UserProfile = 'eleve' | 'parent' | 'entreprise';
 
 export type FormationLevel =

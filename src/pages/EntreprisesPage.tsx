@@ -19,7 +19,11 @@ interface SubmittedOffer {
   city: string;
 }
 
-export const EntreprisesPage: React.FC = () => {
+interface EntreprisesPageProps {
+  onOpenLegal?: () => void;
+}
+
+export const EntreprisesPage: React.FC<EntreprisesPageProps> = ({ onOpenLegal }) => {
   const [companyName, setCompanyName] = useState('');
   const [contactName, setContactName] = useState('');
   const [email, setEmail] = useState('');
@@ -439,6 +443,18 @@ export const EntreprisesPage: React.FC = () => {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
                 <p className="text-xs text-[#687584]">
                   Vos informations sont utilisées uniquement par la MFR de Saint-Sauveur-Villages pour traiter votre offre (conformité RGPD).
+                  {onOpenLegal && (
+                    <>
+                      {' '}
+                      <button
+                        type="button"
+                        onClick={onOpenLegal}
+                        className="font-bold text-[#6E4F14] underline hover:text-[#101820] cursor-pointer"
+                      >
+                        Politique de confidentialité
+                      </button>
+                    </>
+                  )}
                 </p>
                 <button
                   type="submit"

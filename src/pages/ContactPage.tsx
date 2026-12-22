@@ -15,6 +15,7 @@ import { MfrInteractiveMap } from '../components/MfrInteractiveMap';
 
 interface ContactPageProps {
   preselectedFormation?: string;
+  onOpenLegal?: () => void;
 }
 
 interface ConfirmationReceipt {
@@ -24,7 +25,10 @@ interface ConfirmationReceipt {
   formation: string;
 }
 
-export const ContactPage: React.FC<ContactPageProps> = ({ preselectedFormation = '' }) => {
+export const ContactPage: React.FC<ContactPageProps> = ({
+  preselectedFormation = '',
+  onOpenLegal,
+}) => {
   const [step, setStep] = useState<1 | 2>(1);
 
   // Étape 1 : Projet & Profil
@@ -496,6 +500,18 @@ export const ContactPage: React.FC<ContactPageProps> = ({ preselectedFormation =
                         />
                         <span>
                           J’accepte que mes informations soient traitées par la MFR de Saint-Sauveur-Villages uniquement pour répondre à ma demande d’inscription ou d’information (conformité RGPD).
+                          {onOpenLegal && (
+                            <>
+                              {' '}
+                              <button
+                                type="button"
+                                onClick={onOpenLegal}
+                                className="font-bold text-[#6E4F14] underline hover:text-[#101820] cursor-pointer"
+                              >
+                                Politique de confidentialité
+                              </button>
+                            </>
+                          )}
                         </span>
                       </label>
 

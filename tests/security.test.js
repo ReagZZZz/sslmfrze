@@ -38,8 +38,13 @@ const OFFRE = {
 mock.method(console, 'log', () => {}); // journal des demandes reçues
 
 const allowAll = { limit: async () => ({ success: true }) };
+const mailEnv = {
+  API_RATE_LIMITER: allowAll,
+  BREVO_API_KEY: 'cle-brevo-de-test',
+  MAIL_FROM: 'ne-pas-repondre@mfr-stsauveur.fr',
+};
 
-const post = (path, body, { headers, env = { API_RATE_LIMITER: allowAll } } = {}) =>
+const post = (path, body, { headers, env = mailEnv } = {}) =>
   api.fetch(
     new Request(`https://mfr.exemple${path}`, {
       method: 'POST',
@@ -50,14 +55,82 @@ const post = (path, body, { headers, env = { API_RATE_LIMITER: allowAll } } = {}
   );
 
 describe('Formulaires', () => {
-  test('les demandes telles que le site les envoie sont acceptées', async () => {
-    const inscription = await post('/api/inscriptions', INSCRIPTION);
+  test('les demandes telles que le site les envoie sont acceptées et transmises à Brevo', async (t) => {
+    const brevo = t.mock.method(globalThis, 'fetch', async () =>
+      Response.json({ messageId: '<msg-1@brevo>' }, { status: 201 })
+    );
+
+    const inscription = await post('/api/inscriptions', {
+      ...INSCRIPTION,
+      message: 'Ligne 1\r\nLigne 2\u202e',
+    });
     assert.equal(inscription.status, 201);
-    assert.match((await inscription.json()).reference, /^MFR-\d{4}-[0-9A-F]{6}$/);
+    const insBody = await inscription.json();
+    assert.match(insBody.reference, /^MFR-\d{4}-[0-9A-F]{6}$/);
 
     const offre = await post('/api/offres', OFFRE);
     assert.equal(offre.status, 201);
-    assert.match((await offre.json()).reference, /^OFFRE-\d{4}-[0-9A-F]{6}$/);
+    const offreBody = await offre.json();
+    assert.match(offreBody.reference, /^OFFRE-\d{4}-[0-9A-F]{6}$/);
+
+    assert.equal(brevo.mock.callCount(), 2);
+    const [url, init] = brevo.mock.calls[0].arguments;
+    assert.equal(url, 'https://api.brevo.com/v3/smtp/email');
+    assert.equal(init.headers['api-key'], 'cle-brevo-de-test');
+    const payload = JSON.parse(init.body);
+    assert.equal(payload.sender.email, 'ne-pas-repondre@mfr-stsauveur.fr');
+    assert.equal(payload.to[0].email, MFR_INFO.email);
+    assert.equal(payload.replyTo.email, INSCRIPTION.email);
+    assert.match(payload.subject, new RegExp(`^\\[${insBody.reference}\\]`));
+    assert.match(payload.textContent, /Ligne 1\nLigne 2/);
+  });
+
+  test('le HTML envoyé par email échappe toujours les saisies utilisateur', async (t) => {
+    const brevo = t.mock.method(globalThis, 'fetch', async () =>
+      Response.json({ messageId: '<msg-xss@brevo>' }, { status: 201 })
+    );
+
+    const response = await post('/api/inscriptions', {
+      ...INSCRIPTION,
+      firstName: '<b>Alice</b>',
+      message: '<script>alert(1)</script>\n"Test" & suite',
+    });
+    assert.equal(response.status, 201);
+    const payload = JSON.parse(brevo.mock.calls[0].arguments[1].body);
+    assert.doesNotMatch(payload.htmlContent, /<script>|<b>/);
+    assert.match(payload.htmlContent, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+    assert.match(payload.htmlContent, /&quot;Test&quot; &amp; suite/);
+  });
+
+  test('sans configuration Brevo ou sans limiteur de débit, les formulaires restent fermés (503)', async (t) => {
+    const brevo = t.mock.method(globalThis, 'fetch', async () => Response.json({}, { status: 201 }));
+    for (const incomplete of [
+      { API_RATE_LIMITER: allowAll, MAIL_FROM: 'ne-pas-repondre@mfr-stsauveur.fr' },
+      { API_RATE_LIMITER: allowAll, BREVO_API_KEY: 'cle-brevo-de-test' },
+      { BREVO_API_KEY: 'cle-brevo-de-test', MAIL_FROM: 'ne-pas-repondre@mfr-stsauveur.fr' },
+      { API_RATE_LIMITER: allowAll, BREVO_API_KEY: 'cle-brevo-de-test', MAIL_FROM: 'pas-un-email' },
+    ]) {
+      const response = await post('/api/inscriptions', INSCRIPTION, { env: incomplete });
+      assert.equal(response.status, 503);
+      assert.doesNotMatch(await response.text(), /BREVO_API_KEY|MAIL_FROM|LIMITER/);
+    }
+    assert.equal(brevo.mock.callCount(), 0);
+  });
+
+  test('une erreur Brevo reste côté serveur et ne révèle aucun secret', async (t) => {
+    t.mock.method(console, 'error', () => {});
+    const brevo = t.mock.method(globalThis, 'fetch', async () =>
+      Response.json({ code: 'unauthorized', message: 'Key xkeysib-secret invalid' }, { status: 401 })
+    );
+
+    const refused = await post('/api/offres', OFFRE);
+    assert.equal(refused.status, 502);
+    assert.doesNotMatch(await refused.text(), /xkeysib|unauthorized|Brevo/i);
+
+    brevo.mock.mockImplementation(async () => {
+      throw new TypeError('fetch failed');
+    });
+    assert.equal((await post('/api/inscriptions', INSCRIPTION)).status, 502);
   });
 
   test('un email piégé ne monopolise pas le processeur (ReDoS)', async () => {
@@ -69,7 +142,8 @@ describe('Formulaires', () => {
     assert.ok(performance.now() - start < 1000, `${Math.round(performance.now() - start)} ms`);
   });
 
-  test('les écritures usuelles d’un numéro de téléphone sont acceptées', async () => {
+  test('les écritures usuelles d’un numéro de téléphone sont acceptées', async (t) => {
+    t.mock.method(globalThis, 'fetch', async () => Response.json({ messageId: '<ok>' }, { status: 201 }));
     for (const phone of [
       '0233077261',
       '02.33.07.72.61',
@@ -82,24 +156,57 @@ describe('Formulaires', () => {
     }
   });
 
-  test('un téléphone qui n’en est pas un est refusé', async () => {
-    for (const phone of ['pas un numero', '=HYPERLINK("x")', '1234567', '1'.repeat(16)]) {
+  test('un téléphone qui n’en est pas un ou trop long est refusé', async () => {
+    for (const phone of [
+      'pas un numero',
+      '=HYPERLINK("x")',
+      '1234567',
+      '1'.repeat(16),
+      `${'.'.repeat(30)}0233077261`,
+    ]) {
       assert.equal((await post('/api/inscriptions', { ...INSCRIPTION, phone })).status, 400, phone);
     }
   });
 
-  test('un champ manquant, vide ou trop long est refusé', async () => {
+  test('un champ manquant, vide, trop long ou du mauvais type est refusé', async () => {
     const cases = [
-      ['/api/inscriptions', INSCRIPTION, { firstName: 100, lastName: 100, email: 254, formation: 200 }],
-      ['/api/offres', OFFRE, { companyName: 150, contactName: 100, email: 254, city: 100, description: 3000 }],
+      [
+        '/api/inscriptions',
+        INSCRIPTION,
+        {
+          firstName: 100,
+          lastName: 100,
+          email: 254,
+          formation: 200,
+          profile: 100,
+          boarding: 100,
+          jpoDate: 150,
+          message: 2000,
+        },
+        new Set(['formation', 'profile', 'boarding', 'jpoDate', 'message']),
+      ],
+      [
+        '/api/offres',
+        OFFRE,
+        {
+          companyName: 150,
+          contactName: 100,
+          email: 254,
+          city: 100,
+          description: 3000,
+          contractType: 100,
+          formationTarget: 150,
+        },
+        new Set(['contractType', 'formationTarget']),
+      ],
     ];
-    for (const [path, valid, limits] of cases) {
+    for (const [path, valid, limits, optional] of cases) {
       for (const [field, max] of Object.entries(limits)) {
         const tooLong = field === 'email' ? `${'a'.repeat(max)}@b.fr` : 'a'.repeat(max + 1);
         assert.equal((await post(path, { ...valid, [field]: tooLong })).status, 400, `${field} trop long`);
-        if (field === 'formation') continue; // facultatif
-        assert.equal((await post(path, { ...valid, [field]: '   ' })).status, 400, `${field} vide`);
         assert.equal((await post(path, { ...valid, [field]: { a: 1 } })).status, 400, `${field} objet`);
+        if (optional.has(field)) continue;
+        assert.equal((await post(path, { ...valid, [field]: '   ' })).status, 400, `${field} vide`);
       }
     }
   });
@@ -110,7 +217,8 @@ describe('Formulaires', () => {
     }
   });
 
-  test('retours à la ligne et caractères invisibles sont neutralisés', async () => {
+  test('retours à la ligne et caractères invisibles sont neutralisés', async (t) => {
+    t.mock.method(globalThis, 'fetch', async () => Response.json({ messageId: '<ok>' }, { status: 201 }));
     const response = await post('/api/inscriptions', {
       ...INSCRIPTION,
       formation: 'Bac Pro\r\nBcc: pirate@exemple.fr\u0000\u202e',
@@ -144,7 +252,9 @@ describe('Frontière de l’API', () => {
     assert.ok(chunksSent < 10, 'la lecture doit s’arrêter dès la limite franchie');
   });
 
-  test('un site tiers ne peut pas envoyer de formulaire via le navigateur d’un visiteur', async () => {
+  test('un site tiers ne peut pas envoyer de formulaire via le navigateur d’un visiteur', async (t) => {
+    t.mock.method(globalThis, 'fetch', async () => Response.json({ messageId: '<ok>' }, { status: 201 }));
+
     const simpleRequest = await post('/api/inscriptions', INSCRIPTION, {
       headers: { 'Content-Type': 'text/plain' },
     });
@@ -160,11 +270,12 @@ describe('Frontière de l’API', () => {
     for (const body of ['{oups', '', 'null', '[]', '"texte"', '42']) {
       const response = await post('/api/inscriptions', body);
       assert.equal(response.status, 400, body);
-      assert.equal(typeof (await response.json()).error, 'string');
+      assert.equal((await response.json()).error, 'Corps de requête JSON invalide.', body);
     }
   });
 
-  test('toutes les réponses interdisent interprétation, mise en cache et affichage en cadre', async () => {
+  test('toutes les réponses interdisent interprétation, mise en cache et affichage en cadre', async (t) => {
+    t.mock.method(globalThis, 'fetch', async () => Response.json({ messageId: '<ok>' }, { status: 201 }));
     const responses = [
       await api.fetch(new Request('https://mfr.exemple/api/health'), {}),
       await post('/api/inscriptions', INSCRIPTION),
@@ -308,7 +419,14 @@ describe('Serveur Express', () => {
 
     const child = spawn(process.execPath, ['server.js', `--port=${port}`], {
       cwd: fileURLToPath(new URL('..', import.meta.url)),
-      env: { ...process.env, NODE_ENV: '', K_SERVICE: '', ...env },
+      env: {
+        ...process.env,
+        NODE_ENV: '',
+        K_SERVICE: '',
+        BREVO_API_KEY: '',
+        MAIL_FROM: '',
+        ...env,
+      },
       stdio: ['ignore', 'pipe', 'ignore'],
     });
     await once(child.stdout, 'data');
@@ -325,10 +443,10 @@ describe('Serveur Express', () => {
   before(async () => { server = await start(); });
   after(() => server.stop());
 
-  test('sert la même API que Cloudflare', async () => {
+  test('sert la même API que Cloudflare (et ferme les formulaires sans clé Brevo)', async () => {
     assert.equal((await fetch(`${server.url}/api/health`)).status, 200);
-    assert.equal((await send(`${server.url}/api/inscriptions`, INSCRIPTION)).status, 201);
-    assert.equal((await send(`${server.url}/api/offres`, OFFRE)).status, 201);
+    assert.equal((await send(`${server.url}/api/inscriptions`, INSCRIPTION)).status, 503);
+    assert.equal((await send(`${server.url}/api/offres`, OFFRE)).status, 503);
     assert.equal((await fetch(`${server.url}/api/inconnu`)).status, 404);
   });
 

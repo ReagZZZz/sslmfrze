@@ -6,7 +6,14 @@
 
 const MAX_BODY_BYTES = 16 * 1024;
 const MFR_LOCATION = { latitude: 49.129508, longitude: -1.419496 };
+const DEFAULT_MAIL_TO = 'mfr.st-sauveur-lendelin@mfr.asso.fr';
+const BREVO_SMTP_URL = 'https://api.brevo.com/v3/smtp/email';
 const REQUEST_TYPES = new Set(['portes-ouvertes', 'pre-inscription', 'question']);
+const REQUEST_TYPE_LABELS = {
+  'portes-ouvertes': 'Inscription Portes Ouvertes',
+  'pre-inscription': 'Pré-inscription / RDV individuel',
+  question: 'Demande de renseignements',
+};
 
 // Le point est exclu de chaque segment : aucun retour arrière exponentiel ou quadratique (ReDoS).
 const EMAIL_RE = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
@@ -49,6 +56,25 @@ function cleanLine(value) {
   return typeof value === 'string' ? value.replace(INVISIBLE_RE, '').replace(/\s+/g, ' ').trim() : '';
 }
 
+/** Texte multiligne nettoyé (sans caractères de contrôle/bidi, retours à la ligne normalisés). */
+function cleanMultiline(value) {
+  if (typeof value !== 'string') return '';
+  return value
+    .replace(/\r\n?/g, '\n')
+    .replace(INVISIBLE_RE, '')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+/** Champ facultatif : absent → '', type non-chaîne ou trop long → null (rejeté en 400). */
+function optionalField(value, max, multiline = false) {
+  if (value === undefined || value === null) return '';
+  if (typeof value !== 'string') return null;
+  const text = multiline ? cleanMultiline(value) : cleanLine(value);
+  return text.length <= max ? text : null;
+}
+
 function hasLength(text, min, max) {
   return text.length >= min && text.length <= max;
 }
@@ -57,9 +83,18 @@ function isEmail(text) {
   return text.length <= 254 && EMAIL_RE.test(text);
 }
 
-/** 8 à 15 chiffres, séparateurs usuels admis : « 02 33 … », « +33 (0)2-33-… ». */
+/** 8 à 15 chiffres, 30 caractères max, séparateurs usuels admis : « 02 33 … », « +33 (0)2-33-… ». */
 function isPhone(text) {
-  return /^\+?\d{8,15}$/.test(text.replace(/[\s.()/-]/g, ''));
+  return text.length <= 30 && /^\+?\d{8,15}$/.test(text.replace(/[\s.()/-]/g, ''));
+}
+
+function escapeHtml(text) {
+  return text
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
 }
 
 /* ---------- Protections communes à tous les envois ---------- */
@@ -113,10 +148,79 @@ async function readJson(request) {
   } catch {
     data = null;
   }
-  if (typeof data !== 'object' || data === null) {
+  if (typeof data !== 'object' || data === null || Array.isArray(data)) {
     throw new HttpError(400, 'Corps de requête JSON invalide.');
   }
   return data;
+}
+
+/* ---------- Envoi d'emails via Brevo (API HTTP v3, hébergée en UE) ---------- */
+
+function formatEmailBodies(title, rows, noteLabel, noteText) {
+  const presentRows = rows.filter(([, value]) => value);
+  const textLines = [title, '', ...presentRows.map(([label, value]) => `${label} : ${value}`)];
+  if (noteText) textLines.push('', `${noteLabel} :`, noteText);
+
+  const htmlRows = presentRows
+    .map(
+      ([label, value]) =>
+        `<tr><th align="left" style="padding:6px 12px 6px 0;color:#4A5562;vertical-align:top;">${escapeHtml(
+          label
+        )}</th><td style="padding:6px 0;color:#101820;">${escapeHtml(value)}</td></tr>`
+    )
+    .join('');
+
+  const htmlNote = noteText
+    ? `<div style="margin-top:16px;padding:12px 14px;background:#F7F4EF;border-left:4px solid #CEAB5D;white-space:pre-line;"><strong>${escapeHtml(
+        noteLabel
+      )}</strong><br>${escapeHtml(noteText)}</div>`
+    : '';
+
+  const htmlContent = `<!doctype html><html lang="fr"><body style="font-family:Arial,Helvetica,sans-serif;color:#101820;line-height:1.5;"><h2 style="margin:0 0 12px;color:#6E4F14;">${escapeHtml(
+    title
+  )}</h2><table cellspacing="0" cellpadding="0" border="0">${htmlRows}</table>${htmlNote}</body></html>`;
+
+  return { textContent: textLines.join('\n'), htmlContent };
+}
+
+async function sendBrevoEmail(env, { subject, replyTo, textContent, htmlContent }) {
+  const from = cleanLine(env.MAIL_FROM);
+  const to = cleanLine(env.MAIL_TO) || DEFAULT_MAIL_TO;
+
+  // Service soumis à quota : jamais sans clé Brevo, expéditeur vérifié ni limiteur de débit.
+  if (!env.BREVO_API_KEY || !isEmail(from) || !isEmail(to) || !env.API_RATE_LIMITER) {
+    throw new HttpError(
+      503,
+      `L’envoi en ligne n’est pas encore activé. Merci de nous contacter au 02 33 07 72 61 ou par email à ${DEFAULT_MAIL_TO}.`
+    );
+  }
+
+  try {
+    const response = await fetch(BREVO_SMTP_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        'api-key': env.BREVO_API_KEY,
+      },
+      body: JSON.stringify({
+        sender: { name: 'Site Web MFR Saint-Sauveur-Villages', email: from },
+        to: [{ email: to, name: 'MFR de Saint-Sauveur-Villages' }],
+        replyTo,
+        subject,
+        textContent,
+        htmlContent,
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) throw new Error(`Brevo HTTP ${response.status}`);
+  } catch (err) {
+    console.error('Envoi email Brevo impossible :', err?.message);
+    throw new HttpError(
+      502,
+      `Impossible de transmettre votre demande pour le moment. Merci de réessayer ou de nous appeler au 02 33 07 72 61.`
+    );
+  }
 }
 
 /* ---------- Endpoints ---------- */
@@ -171,21 +275,60 @@ async function handleRoutes(body, env) {
   }
 }
 
-function handleInscriptions(body) {
+async function handleInscriptions(body, env) {
   const { requestType } = body;
-  const formation = cleanLine(body.formation);
+  const firstName = cleanLine(body.firstName);
+  const lastName = cleanLine(body.lastName);
+  const email = cleanLine(body.email);
+  const phone = cleanLine(body.phone);
+  const formation = optionalField(body.formation, 200);
+  const profile = optionalField(body.profile, 100);
+  const boarding = optionalField(body.boarding, 100);
+  const jpoDate = optionalField(body.jpoDate, 150);
+  const message = optionalField(body.message, 2000, true);
+
   if (
-    !hasLength(cleanLine(body.firstName), 1, 100) ||
-    !hasLength(cleanLine(body.lastName), 1, 100) ||
-    !isEmail(cleanLine(body.email)) ||
-    !isPhone(cleanLine(body.phone)) ||
-    !hasLength(formation, 0, 200) ||
+    !hasLength(firstName, 1, 100) ||
+    !hasLength(lastName, 1, 100) ||
+    !isEmail(email) ||
+    !isPhone(phone) ||
+    formation === null ||
+    profile === null ||
+    boarding === null ||
+    jpoDate === null ||
+    message === null ||
     !REQUEST_TYPES.has(requestType)
   ) {
     throw new HttpError(400, 'Merci de vérifier vos nom, prénom, email et numéro de téléphone.');
   }
 
   const ref = reference('MFR');
+  const fullName = `${firstName} ${lastName}`;
+  const typeLabel = REQUEST_TYPE_LABELS[requestType];
+  const { textContent, htmlContent } = formatEmailBodies(
+    `Nouvelle demande — ${typeLabel} (${ref})`,
+    [
+      ['Référence', ref],
+      ['Motif', typeLabel],
+      ['Date JPO souhaitée', requestType === 'portes-ouvertes' ? jpoDate : ''],
+      ['Profil', profile],
+      ['Formation concernée', formation],
+      ['Régime envisagé', boarding],
+      ['Nom et prénom', fullName],
+      ['Email', email],
+      ['Téléphone', phone],
+    ],
+    'Message',
+    message
+  );
+
+  await sendBrevoEmail(env, {
+    subject: `[${ref}] ${typeLabel} — ${fullName}`.slice(0, 200),
+    replyTo: { email, name: fullName },
+    textContent,
+    htmlContent,
+  });
+
   console.log(JSON.stringify({ event: 'inscription_received', reference: ref, requestType, formation }));
   return json(
     {
@@ -198,15 +341,25 @@ function handleInscriptions(body) {
   );
 }
 
-function handleOffres(body) {
+async function handleOffres(body, env) {
+  const companyName = cleanLine(body.companyName);
+  const contactName = cleanLine(body.contactName);
+  const email = cleanLine(body.email);
+  const phone = cleanLine(body.phone);
   const city = cleanLine(body.city);
+  const description = cleanMultiline(body.description);
+  const contractType = optionalField(body.contractType, 100);
+  const formationTarget = optionalField(body.formationTarget, 150);
+
   if (
-    !hasLength(cleanLine(body.companyName), 2, 150) ||
-    !hasLength(cleanLine(body.contactName), 2, 100) ||
-    !isEmail(cleanLine(body.email)) ||
-    !isPhone(cleanLine(body.phone)) ||
+    !hasLength(companyName, 2, 150) ||
+    !hasLength(contactName, 2, 100) ||
+    !isEmail(email) ||
+    !isPhone(phone) ||
     !hasLength(city, 2, 100) ||
-    !hasLength(cleanLine(body.description), 10, 3000)
+    !hasLength(description, 10, 3000) ||
+    contractType === null ||
+    formationTarget === null
   ) {
     throw new HttpError(
       400,
@@ -215,6 +368,29 @@ function handleOffres(body) {
   }
 
   const ref = reference('OFFRE');
+  const { textContent, htmlContent } = formatEmailBodies(
+    `Nouvelle offre entreprise — ${companyName} (${ref})`,
+    [
+      ['Référence', ref],
+      ['Structure / entreprise', companyName],
+      ['Commune', city],
+      ['Type d’accueil', contractType],
+      ['Formation ciblée', formationTarget],
+      ['Référent', contactName],
+      ['Email', email],
+      ['Téléphone', phone],
+    ],
+    'Missions proposées & période souhaitée',
+    description
+  );
+
+  await sendBrevoEmail(env, {
+    subject: `[${ref}] Offre ${contractType || 'alternance'} — ${companyName} (${city})`.slice(0, 200),
+    replyTo: { email, name: contactName },
+    textContent,
+    htmlContent,
+  });
+
   console.log(JSON.stringify({ event: 'entreprise_offer_received', reference: ref, city }));
   return json({ ok: true, reference: ref, receivedAt: new Date().toISOString() }, 201);
 }

@@ -8,6 +8,7 @@ import { FormationsPage } from './pages/FormationsPage';
 import { VieMfrPage } from './pages/VieMfrPage';
 import { EntreprisesPage } from './pages/EntreprisesPage';
 import { ContactPage } from './pages/ContactPage';
+import { LegalPage } from './pages/LegalPage';
 
 const PAGE_TITLES: Record<PageId, string> = {
   accueil: 'MFR de Saint-Sauveur-Villages | Formation par alternance dans la Manche (50)',
@@ -15,6 +16,7 @@ const PAGE_TITLES: Record<PageId, string> = {
   'vie-mfr': 'La Vie à la MFR — Internat & Projets | MFR de Saint-Sauveur-Villages',
   entreprises: 'Espace Entreprises & Taxe d’Apprentissage | MFR de Saint-Sauveur-Villages',
   contact: 'Contact, Accès & Pré-inscription | MFR de Saint-Sauveur-Villages (50)',
+  'mentions-legales': 'Mentions légales & Politique de confidentialité | MFR de Saint-Sauveur-Villages',
 };
 
 function isPageId(value: string): value is PageId {
@@ -108,11 +110,18 @@ export const App: React.FC = () => {
           <VieMfrPage onGoToContact={() => navigateTo('contact')} />
         )}
 
-        {currentPage === 'entreprises' && <EntreprisesPage />}
+        {currentPage === 'entreprises' && (
+          <EntreprisesPage onOpenLegal={() => navigateTo('mentions-legales')} />
+        )}
 
         {currentPage === 'contact' && (
-          <ContactPage preselectedFormation={preselectedFormationTitle} />
+          <ContactPage
+            preselectedFormation={preselectedFormationTitle}
+            onOpenLegal={() => navigateTo('mentions-legales')}
+          />
         )}
+
+        {currentPage === 'mentions-legales' && <LegalPage onNavigate={navigateTo} />}
       </main>
 
       <Footer onNavigate={(p) => navigateTo(p)} />

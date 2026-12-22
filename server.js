@@ -58,6 +58,9 @@ app.use((_req, res, next) => {
 // API : même code que le Worker Cloudflare.
 const env = {
   GOOGLE_MAPS_API_KEY: process.env.GOOGLE_MAPS_API_KEY,
+  BREVO_API_KEY: process.env.BREVO_API_KEY,
+  MAIL_FROM: process.env.MAIL_FROM,
+  MAIL_TO: process.env.MAIL_TO,
   API_RATE_LIMITER: rateLimiter,
 };
 app.use(

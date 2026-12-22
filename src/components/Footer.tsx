@@ -150,6 +150,13 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             © {new Date().getFullYear()} {MFR_INFO.name} — Association loi 1901 membre du Mouvement des Maisons Familiales Rurales.
           </p>
           <div className="flex flex-wrap items-center gap-4">
+            <button
+              type="button"
+              onClick={() => onNavigate('mentions-legales')}
+              className="hover:text-white transition-colors underline underline-offset-2 cursor-pointer"
+            >
+              Mentions légales &amp; Confidentialité (RGPD)
+            </button>
             <a
               href="https://www.mfr.fr/"
               target="_blank"
