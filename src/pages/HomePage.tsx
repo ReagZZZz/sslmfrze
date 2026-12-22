@@ -83,9 +83,15 @@ export const HomePage: React.FC<HomePageProps> = ({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             {/* Colonne texte & CTA */}
             <div className="lg:col-span-6 space-y-6">
-              <p className="text-xs sm:text-sm font-bold uppercase tracking-widest text-[#8B651B]">
-                MFR • CFA • IFAP — Saint-Sauveur-Villages (Manche 50)
-              </p>
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="font-mfr-accent text-sm sm:text-base text-[#8B651B] tracking-wide">
+                  Cultivons les réussites
+                </span>
+                <span className="text-[#DFD7CD]" aria-hidden="true">•</span>
+                <p className="text-xs font-bold uppercase tracking-widest text-[#4A5562]">
+                  MFR • CFA • IFAP — Manche (50)
+                </p>
+              </div>
 
               <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.85rem] font-extrabold text-[#101820] leading-[1.15]">
                 Réussir autrement par l’alternance à Saint-Sauveur-Villages
@@ -115,19 +121,19 @@ export const HomePage: React.FC<HomePageProps> = ({
               </div>
             </div>
 
-            {/* Colonne Photographie authentique */}
+            {/* Colonne Photographie authentique MFR */}
             <div className="lg:col-span-6">
               <figure className="relative">
                 <div className="overflow-hidden rounded-3xl border border-[#DFD7CD] shadow-lg bg-white">
                   <img
                     src="/images/mfr-hero-students.jpg"
-                    alt="Trois jeunes en formation par alternance travaillant ensemble à une table en bois dans la cour ensoleillée de la MFR de Saint-Sauveur-Villages"
-                    className="w-full aspect-[16/10] object-cover"
+                    alt="Groupe de jeunes en formation par alternance avançant ensemble sous l'emblème MFR"
+                    className="w-full aspect-[16/10] object-cover object-top"
                   />
                 </div>
-                <figcaption className="mt-2.5 flex items-center justify-between gap-2 text-xs text-[#687584] px-1">
-                  <span>Photographie illustrative — Vie de campus et apprentissage en petits groupes</span>
-                  <span className="font-semibold text-[#8B651B] shrink-0">Manche, Normandie</span>
+                <figcaption className="mt-2.5 flex items-center justify-between gap-2 text-xs text-[#4A5562] px-1">
+                  <span>L’esprit MFR — Des promotions à taille humaine tournées vers l’avenir</span>
+                  <span className="font-semibold text-[#8B651B] shrink-0">Saint-Sauveur-Villages (50)</span>
                 </figcaption>
               </figure>
             </div>
@@ -437,6 +443,66 @@ export const HomePage: React.FC<HomePageProps> = ({
               </div>
             ))}
           </div>
+
+          {/* Galerie photo issue du territoire graphique MFR */}
+          <div className="pt-4 space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+              <div>
+                <p className="font-mfr-accent text-sm text-[#8B651B]">Place à l’esprit de famille !</p>
+                <h3 className="font-display text-xl sm:text-2xl font-bold text-[#101820] mt-0.5">
+                  La vie en MFR et sur le terrain en images
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('vie-mfr')}
+                className="inline-flex items-center gap-1.5 text-sm font-bold text-[#6E4F14] hover:text-[#101820] transition-colors self-start sm:self-end cursor-pointer"
+              >
+                Découvrir la vie à la MFR
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {[
+                {
+                  src: '/images/mfr-vie-campus.jpg',
+                  alt: 'Jeunes réunis dans un espace commun lumineux pour échanger et travailler ensemble',
+                  caption: 'Vie collective & espaces d’échange',
+                },
+                {
+                  src: '/images/mfr-sapat-accompagnement.jpg',
+                  alt: 'Jeune en formation accompagnant une personne âgée dans un moment convivial',
+                  caption: 'Services aux personnes & lien humain',
+                },
+                {
+                  src: '/images/mfr-veillees-internat.jpg',
+                  alt: 'Élèves partageant une partie de cartes autour d’une grande table en bois à l’internat',
+                  caption: 'Internat & veillées éducatives',
+                },
+                {
+                  src: '/images/mfr-mobilite-erasmus.jpg',
+                  alt: 'Groupe de jeunes consultant un plan lors d’un voyage d’étude et de mobilité européenne',
+                  caption: 'Sorties, voyages & Erasmus+',
+                },
+              ].map((photo) => (
+                <figure
+                  key={photo.src}
+                  className="rounded-2xl overflow-hidden bg-white border border-[#DFD7CD] shadow-xs"
+                >
+                  <img
+                    src={photo.src}
+                    alt={photo.alt}
+                    loading="lazy"
+                    className="w-full aspect-[4/3] object-cover"
+                  />
+                  <figcaption className="px-3.5 py-2.5 text-xs font-medium text-[#222C36]">
+                    {photo.caption}
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </div>
         </div>
       </section>
 
@@ -513,14 +579,14 @@ export const HomePage: React.FC<HomePageProps> = ({
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
-              <p className="text-xs font-bold uppercase tracking-widest text-[#8B651B]">
-                Agenda & Vie de l’établissement
+              <p className="font-mfr-accent text-sm text-[#8B651B]">
+                Portes Ouvertes &amp; Agenda
               </p>
               <h2
                 id="actus-title"
                 className="font-display text-2xl sm:text-3xl font-bold text-[#101820] mt-1"
               >
-                Actualités & Prochaines Portes Ouvertes
+                Actualités &amp; Prochaines Portes Ouvertes
               </h2>
             </div>
             <button
@@ -657,16 +723,25 @@ export const HomePage: React.FC<HomePageProps> = ({
             })}
           </div>
 
-          {/* Appel à l'action final rassurant */}
+          {/* Appel à l'action final rassurant avec illustration gravure MFR */}
           <div className="rounded-3xl bg-[#F7F4EF] border border-[#DFD7CD] p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
-            <div className="space-y-1">
-              <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#8B651B]">
-                <Sparkles className="w-4 h-4" aria-hidden="true" />
-                Une question précise sur votre parcours ?
+            <div className="flex items-center gap-5">
+              <img
+                src="/images/illustrations/mfr-gravure-pouce.png"
+                alt=""
+                aria-hidden="true"
+                loading="lazy"
+                className="hidden sm:block h-16 w-auto object-contain opacity-85 shrink-0"
+              />
+              <div className="space-y-1">
+                <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#8B651B]">
+                  <Sparkles className="w-4 h-4" aria-hidden="true" />
+                  Une question précise sur votre parcours ?
+                </div>
+                <h3 className="font-display text-xl font-bold text-[#101820]">
+                  Parlons-en simplement lors d’un échange individuel
+                </h3>
               </div>
-              <h3 className="font-display text-xl font-bold text-[#101820]">
-                Parlons-en simplement lors d’un échange individuel
-              </h3>
             </div>
             <button
               type="button"

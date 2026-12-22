@@ -52,17 +52,17 @@ export const VieMfrPage: React.FC<VieMfrPageProps> = ({ onGoToContact }) => {
           <figure className="lg:col-span-6">
             <img
               src="/images/mfr-vie-campus.jpg"
-              alt="Salle commune et foyer lumineux de la MFR donnant sur la campagne normande, où les élèves échangent autour d'une grande table en bois"
+              alt="Jeunes réunis dans un espace de vie lumineux de la MFR pour échanger en petit groupe"
               className="w-full aspect-[4/3] object-cover rounded-3xl border border-[#DFD7CD] shadow-md"
             />
-            <figcaption className="text-xs text-[#687584] mt-2">
-              Photographie illustrative — Espaces de vie collective et salles d’étude donnant sur le bocage manchois
+            <figcaption className="text-xs text-[#4A5562] mt-2">
+              Espaces de vie collective et temps d’échange dans un cadre familial au cœur de la Manche
             </figcaption>
           </figure>
         </div>
       </section>
 
-      {/* 4 piliers de la vie quotidienne */}
+      {/* 4 piliers de la vie quotidienne avec visuels issus de la charte MFR */}
       <section className="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {[
@@ -72,13 +72,17 @@ export const VieMfrPage: React.FC<VieMfrPageProps> = ({ onGoToContact }) => {
               title: 'Un internat rassurant pour gagner en autonomie',
               text: 'Les semaines à la MFR, les élèves peuvent vivre à l’internat (chambres partagées lumineuses, foyer convivial, espaces de travail). Encadrée chaque soir par notre équipe éducative, la vie résidentielle forge des amitiés solides et apprend le respect du collectif.',
               tone: 'bg-[#EDF5F0] text-[#224B38]',
+              image: '/images/mfr-veillees-internat.jpg',
+              imageAlt: 'Élèves partageant une partie de cartes lors d’une veillée conviviale à l’internat',
             },
             {
               icon: UtensilsCrossed,
-              badge: 'Restauration maison',
-              title: 'Des repas préparés sur place, frais et équilibrés',
-              text: 'Notre cuisine interne privilégie les produits de saison et les producteurs normands. Les repas sont pris ensemble, favorisant le dialogue entre jeunes et formateurs dans un esprit convivial loin des grandes cantines anonymes.',
+              badge: 'Cadre d’études & restauration',
+              title: 'Des espaces lumineux et des repas cuisinés sur place',
+              text: 'Notre cuisine interne privilégie les produits de saison et les producteurs normands. Entre les cours en petits groupes et les repas pris ensemble, chacun trouve un cadre structurant et chaleureux loin des grandes structures anonymes.',
               tone: 'bg-[#FBF7EE] text-[#6E4F14]',
+              image: '/images/mfr-salle-classe.jpg',
+              imageAlt: 'Salle de travail lumineuse en bois propice aux cours et projets en petits groupes',
             },
             {
               icon: Globe2,
@@ -86,6 +90,8 @@ export const VieMfrPage: React.FC<VieMfrPageProps> = ({ onGoToContact }) => {
               title: 'Projets pédagogiques, sorties et mobilité européenne',
               text: 'Visites de structures professionnelles, actions solidaires intergénérationnelles, voyages d’étude et stages européens soutenus par Erasmus+ : chaque promotion vit des expériences concrètes qui élargissent ses horizons.',
               tone: 'bg-[#ECF2F7] text-[#203B50]',
+              image: '/images/mfr-mobilite-erasmus.jpg',
+              imageAlt: 'Groupe de jeunes consultant un plan lors d’un voyage d’étude et d’une mobilité Erasmus+',
             },
             {
               icon: Heart,
@@ -93,18 +99,28 @@ export const VieMfrPage: React.FC<VieMfrPageProps> = ({ onGoToContact }) => {
               title: 'Une équipe proche des jeunes et des familles',
               text: 'Formateurs moniteurs, maîtresses de maison, personnel de vie résidentielle et direction : toute l’équipe travaille main dans la main avec les parents. Chaque élève est écouté, encouragé et accompagné dans ses réussites comme dans ses questionnements.',
               tone: 'bg-[#FBF0EC] text-[#7E341D]',
+              image: '/images/mfr-etudiants-echanges.jpg',
+              imageAlt: 'Jeunes discutant avec enthousiasme autour d’une table entre deux activités',
             },
-          ].map(({ icon: Icon, badge, title, text, tone }) => (
+          ].map(({ icon: Icon, badge, title, text, tone, image, imageAlt }) => (
             <article
               key={title}
-              className="rounded-3xl bg-white border border-[#DFD7CD] p-6 sm:p-8 space-y-4 shadow-xs"
+              className="rounded-3xl bg-white border border-[#DFD7CD] overflow-hidden shadow-xs flex flex-col"
             >
-              <div className="flex items-center justify-between gap-3">
-                <span className={`px-3 py-1 rounded-lg text-xs font-bold ${tone}`}>{badge}</span>
-                <Icon className="w-6 h-6 text-[#8B651B]" aria-hidden="true" />
+              <img
+                src={image}
+                alt={imageAlt}
+                loading="lazy"
+                className="w-full aspect-[16/9] object-cover"
+              />
+              <div className="p-6 sm:p-7 space-y-3.5 flex-1">
+                <div className="flex items-center justify-between gap-3">
+                  <span className={`px-3 py-1 rounded-lg text-xs font-bold ${tone}`}>{badge}</span>
+                  <Icon className="w-5 h-5 text-[#8B651B]" aria-hidden="true" />
+                </div>
+                <h2 className="font-display text-xl font-bold text-[#101820]">{title}</h2>
+                <p className="text-sm sm:text-base text-[#4A5562] leading-relaxed">{text}</p>
               </div>
-              <h2 className="font-display text-xl font-bold text-[#101820]">{title}</h2>
-              <p className="text-sm sm:text-base text-[#4A5562] leading-relaxed">{text}</p>
             </article>
           ))}
         </div>
@@ -148,12 +164,13 @@ export const VieMfrPage: React.FC<VieMfrPageProps> = ({ onGoToContact }) => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <figure className="lg:col-span-5">
             <img
-              src="/images/mfr-petite-enfance.jpg"
-              alt="Atelier pédagogique petite enfance équipé de matériel d'éveil en bois naturel"
+              src="/images/mfr-sapat-accompagnement.jpg"
+              alt="Accompagnement bienveillant auprès d’une personne âgée en situation professionnelle"
+              loading="lazy"
               className="w-full aspect-[4/3] object-cover rounded-3xl border border-[#DFD7CD]"
             />
-            <figcaption className="text-xs text-[#687584] mt-2">
-              Photographie illustrative — Plateaux techniques dédiés à la petite enfance et aux services aux personnes
+            <figcaption className="text-xs text-[#4A5562] mt-2">
+              Plateaux techniques dédiés et mises en situation concrètes dans les métiers de l’humain
             </figcaption>
           </figure>
 

@@ -1,20 +1,23 @@
 @import "tailwindcss";
-/* Polices hébergées avec le site : aucune requête (ni adresse IP de visiteur) envoyée à Google. */
+/* Polices officielles de la charte MFR hébergées localement : aucune requête envoyée à Google. */
 @import "@fontsource-variable/roboto-slab";
 @import "@fontsource-variable/roboto";
+@import "@fontsource/knewave";
 
 /* ==========================================================================
    DESIGN SYSTEM OFFICIEL — MFR DE SAINT-SAUVEUR-VILLAGES
-   Charte graphique MFR (Ocre RVB 206/171/93, Soleil 236/199/71, Sable 223/215/205,
-   Pantone Black 6 C, Pantone 535 C) + Accessibilité RGAA AA/AAA
+   Charte graphique MFR 2025 (Territoire graphique MFR : Ocre #CEAB5D, Soleil
+   #ECC747, Sable #DFD7CD, Terre #92542A, Nature #909B25, Ciel #7CA7B9,
+   Bordeaux #78151E, Ardoise #8B97AF) + Accessibilité RGAA AA/AAA
    ========================================================================== */
 
 @theme {
-  /* Typographies officielles MFR */
+  /* Typographies officielles MFR (Roboto, Roboto Slab + Knewave en accent majuscule) */
   --font-display: "Roboto Slab Variable", Georgia, serif;
   --font-sans: "Roboto Variable", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-accent: "Knewave", "Roboto Slab Variable", Georgia, serif;
 
-  /* Couleur principale — Ocre MFR */
+  /* Gamme principale officielle MFR (valeurs Web de la charte) */
   --color-mfr-ocre: #ceab5d;
   --color-mfr-ocre-hover: #bfa051;
   --color-mfr-ocre-deep: #8b651b;
@@ -27,6 +30,7 @@
   --color-mfr-sable: #f7f4ef;
   --color-mfr-sable-medium: #ede6dc;
   --color-mfr-sable-border: #dfd7cd;
+  --color-mfr-mineral: #c8cdd0;
   --color-mfr-blanc: #ffffff;
 
   /* Contrastes forts (Pantone Black 6 C) */
@@ -35,7 +39,14 @@
   --color-mfr-gris-texte: #4a5562;
   --color-mfr-gris-doux: #687584;
 
-  /* Gamme complémentaire par filière (contrastes AA vérifiés) */
+  /* Couleurs officielles de la gamme principale & déclinaisons AA */
+  --color-mfr-terre: #92542a;
+  --color-mfr-brun: #472612;
+  --color-mfr-nature: #909b25;
+  --color-mfr-foret: #45521f;
+  --color-mfr-ciel: #7ca7b9;
+  --color-mfr-bordeaux: #78151e;
+  --color-mfr-serenite: #8b97af;
   --color-mfr-sauge: #2f634a;
   --color-mfr-sauge-soft: #edf5f0;
   --color-mfr-ardoise: #2b4c65;
@@ -64,6 +75,13 @@ h3,
 .font-display {
   font-family: var(--font-display);
   letter-spacing: -0.015em;
+}
+
+/* Typographie manuscrite officielle MFR (Knewave — toujours en majuscules, utilisée avec parcimonie) */
+.font-mfr-accent {
+  font-family: var(--font-accent);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
 }
 
 /* Lien d'évitement RGAA (navigation clavier) */

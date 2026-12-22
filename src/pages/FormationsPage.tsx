@@ -130,35 +130,48 @@ export const FormationsPage: React.FC<FormationsPageProps> = ({
                   <div className={`h-1.5 w-full ${accent.bar}`} aria-hidden="true" />
 
                   <div className="p-6 sm:p-9 space-y-7">
-                    <div className="space-y-3">
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span
-                            className={`inline-flex items-center px-3 py-1 rounded-lg text-xs font-bold border ${accent.badge}`}
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                      <div className="lg:col-span-7 space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span
+                              className={`inline-flex items-center px-3 py-1 rounded-lg text-xs font-bold border ${accent.badge}`}
+                            >
+                              {activeFormation.level}
+                            </span>
+                            <span className="text-xs font-medium text-[#4A5562]">
+                              {activeFormation.code}
+                              {activeFormation.rncp ? ` · ${activeFormation.rncp}` : ''}
+                            </span>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => setSelectedId('toutes')}
+                            className="text-xs font-bold text-[#6E4F14] hover:underline cursor-pointer"
                           >
-                            {activeFormation.level}
-                          </span>
-                          <span className="text-xs font-medium text-[#4A5562]">
-                            {activeFormation.code}
-                            {activeFormation.rncp ? ` · ${activeFormation.rncp}` : ''}
-                          </span>
+                            Afficher toutes les formations
+                          </button>
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={() => setSelectedId('toutes')}
-                          className="text-xs font-bold text-[#6E4F14] hover:underline cursor-pointer"
-                        >
-                          Afficher toutes les formations
-                        </button>
+                        <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#101820] leading-tight">
+                          {activeFormation.title}
+                        </h2>
+                        <p className="text-base text-[#222C36] leading-relaxed">
+                          {activeFormation.description}
+                        </p>
                       </div>
 
-                      <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#101820] leading-tight">
-                        {activeFormation.title}
-                      </h2>
-                      <p className="text-base text-[#222C36] leading-relaxed">
-                        {activeFormation.description}
-                      </p>
+                      <figure className="lg:col-span-5">
+                        <img
+                          src={activeFormation.image}
+                          alt={activeFormation.imageCaption}
+                          className="w-full aspect-[4/3] object-cover rounded-2xl border border-[#DFD7CD]"
+                        />
+                        <figcaption className="text-xs text-[#4A5562] mt-1.5">
+                          {activeFormation.imageCaption}
+                        </figcaption>
+                      </figure>
                     </div>
 
                     {/* 3 repères clés essentiels */}
@@ -322,7 +335,7 @@ export const FormationsPage: React.FC<FormationsPageProps> = ({
           {/* Encadré discret d'aide à l'orientation & accessibilité handicap */}
           <div className="rounded-3xl bg-[#101820] text-white p-7 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="space-y-1.5 max-w-2xl">
-              <p className="text-xs font-bold uppercase tracking-widest text-[#ECC747]">
+              <p className="font-mfr-accent text-sm text-[#ECC747]">
                 Besoin d’un conseil personnalisé ?
               </p>
               <h2 className="font-display text-xl sm:text-2xl font-bold text-white">

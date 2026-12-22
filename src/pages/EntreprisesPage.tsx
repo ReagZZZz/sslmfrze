@@ -124,11 +124,11 @@ export const EntreprisesPage: React.FC<EntreprisesPageProps> = ({ onOpenLegal })
           <figure className="lg:col-span-5">
             <img
               src="/images/mfr-entreprise-tutorat.jpg"
-              alt="Un jeune apprenti échangeant avec sa tutrice autour d'un projet concret en structure professionnelle"
-              className="w-full aspect-[4/3] object-cover rounded-3xl border border-[#DFD7CD] shadow-md"
+              alt="Un tuteur accompagnant un groupe de jeunes alternants autour d'un projet professionnel"
+              className="w-full aspect-[4/3] object-cover object-top rounded-3xl border border-[#DFD7CD] shadow-md"
             />
-            <figcaption className="text-xs text-[#687584] mt-2">
-              Photographie illustrative — Transmission des savoir-faire entre maître d’apprentissage et alternant
+            <figcaption className="text-xs text-[#4A5562] mt-2">
+              Transmission des savoir-faire entre maître d’apprentissage et alternants
             </figcaption>
           </figure>
         </div>
@@ -260,16 +260,25 @@ export const EntreprisesPage: React.FC<EntreprisesPageProps> = ({ onOpenLegal })
       {/* Formulaire de dépôt d'offre */}
       <section id="deposer-offre" className="scroll-mt-32 py-16 bg-[#FBF7EE] border-t border-[#E6D19F]">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-          <div className="space-y-2">
-            <p className="text-xs font-bold uppercase tracking-widest text-[#8B651B]">
-              Recruter un stagiaire ou un apprenti
-            </p>
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#101820]">
-              Déposer une offre de stage ou d’apprentissage
-            </h2>
-            <p className="text-sm sm:text-base text-[#4A5562]">
-              Transmettez votre besoin en 2 minutes : notre coordinateur alternance diffuse votre offre auprès des candidats motivés et vous recontacte sous 48 heures ouvrées.
-            </p>
+          <div className="flex items-center justify-between gap-6">
+            <div className="space-y-2">
+              <p className="font-mfr-accent text-sm text-[#8B651B]">
+                Recruter un stagiaire ou un apprenti
+              </p>
+              <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#101820]">
+                Déposer une offre de stage ou d’apprentissage
+              </h2>
+              <p className="text-sm sm:text-base text-[#4A5562]">
+                Transmettez votre besoin en 2 minutes : notre coordinateur alternance diffuse votre offre auprès des candidats motivés et vous recontacte sous 48 heures ouvrées.
+              </p>
+            </div>
+            <img
+              src="/images/illustrations/mfr-gravure-ordi.png"
+              alt=""
+              aria-hidden="true"
+              loading="lazy"
+              className="hidden sm:block h-20 w-auto object-contain opacity-80 shrink-0"
+            />
           </div>
 
           {submittedOffer ? (

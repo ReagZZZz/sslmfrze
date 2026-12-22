@@ -118,16 +118,24 @@ export const ContactPage: React.FC<ContactPageProps> = ({
     <div className="bg-white">
       {/* En-tête */}
       <section className="bg-gradient-to-b from-[#FBF7EE] to-white border-b border-[#EDE6DC] py-12 lg:py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
-          <p className="text-xs font-bold uppercase tracking-widest text-[#8B651B]">
-            Échange direct & Sans engagement
-          </p>
-          <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-[#101820]">
-            Contact, Accès & Pré-inscription
-          </h1>
-          <p className="text-base sm:text-lg text-[#222C36] max-w-3xl leading-relaxed">
-            Inscrivez-vous aux prochaines Portes Ouvertes, demandez un rendez-vous individuel en famille ou posez-nous simplement vos questions. Notre équipe vous répond sous 24 à 48 heures ouvrées.
-          </p>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-4">
+            <p className="font-mfr-accent text-sm text-[#8B651B]">
+              Échange direct &amp; sans engagement
+            </p>
+            <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-[#101820]">
+              Contact, Accès &amp; Pré-inscription
+            </h1>
+            <p className="text-base sm:text-lg text-[#222C36] max-w-3xl leading-relaxed">
+              Inscrivez-vous aux prochaines Portes Ouvertes, demandez un rendez-vous individuel en famille ou posez-nous simplement vos questions. Notre équipe vous répond sous 24 à 48 heures ouvrées.
+            </p>
+          </div>
+          <img
+            src="/images/illustrations/mfr-gravure-main-crayon.png"
+            alt=""
+            aria-hidden="true"
+            className="hidden md:block h-24 w-auto object-contain opacity-85 shrink-0"
+          />
         </div>
       </section>
 
@@ -543,62 +551,70 @@ export const ContactPage: React.FC<ContactPageProps> = ({
 
           {/* Colonne Coordonnées officielles */}
           <aside className="lg:col-span-5 space-y-5">
-            <div className="rounded-3xl bg-[#101820] text-white p-6 sm:p-8 space-y-5">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-widest text-[#ECC747]">
-                  Coordonnées directes
-                </p>
-                <h2 className="font-display text-xl font-bold text-white mt-1">
-                  {MFR_INFO.name}
-                </h2>
-                <p className="text-xs text-[#9EAFC1] mt-0.5">Saint-Sauveur-Lendelin — Manche (50)</p>
+            <div className="rounded-3xl bg-[#101820] text-white overflow-hidden">
+              <img
+                src="/images/mfr-territoire-bocage.jpg"
+                alt="Paysage rural lumineux évoquant le bocage de la Manche autour de Saint-Sauveur-Villages"
+                loading="lazy"
+                className="w-full h-36 object-cover opacity-90"
+              />
+              <div className="p-6 sm:p-8 space-y-5">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-widest text-[#ECC747]">
+                    Coordonnées directes
+                  </p>
+                  <h2 className="font-display text-xl font-bold text-white mt-1">
+                    {MFR_INFO.name}
+                  </h2>
+                  <p className="text-xs text-[#9EAFC1] mt-0.5">Saint-Sauveur-Lendelin — Manche (50)</p>
+                </div>
+
+                <address className="not-italic space-y-4 text-sm text-[#EDE6DC]">
+                  <div className="flex items-start gap-3">
+                    <MapPin className="w-5 h-5 text-[#CEAB5D] shrink-0 mt-0.5" aria-hidden="true" />
+                    <div>
+                      <strong className="text-white block">Adresse postale</strong>
+                      {MFR_INFO.addressLine}
+                      <br />
+                      {MFR_INFO.postalCity}
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3">
+                    <Phone className="w-5 h-5 text-[#CEAB5D] shrink-0 mt-0.5" aria-hidden="true" />
+                    <div>
+                      <strong className="text-white block">Téléphone</strong>
+                      <a
+                        href={MFR_INFO.phoneHref}
+                        className="text-base font-bold text-[#ECC747] hover:underline"
+                      >
+                        {MFR_INFO.phone}
+                      </a>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3">
+                    <Mail className="w-5 h-5 text-[#CEAB5D] shrink-0 mt-0.5" aria-hidden="true" />
+                    <div>
+                      <strong className="text-white block">Email</strong>
+                      <a
+                        href={`mailto:${MFR_INFO.email}`}
+                        className="hover:text-[#ECC747] transition-colors break-all"
+                      >
+                        {MFR_INFO.email}
+                      </a>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3">
+                    <Clock className="w-5 h-5 text-[#CEAB5D] shrink-0 mt-0.5" aria-hidden="true" />
+                    <div>
+                      <strong className="text-white block">Accueil &amp; Secrétariat</strong>
+                      {MFR_INFO.hours}
+                    </div>
+                  </div>
+                </address>
               </div>
-
-              <address className="not-italic space-y-4 text-sm text-[#EDE6DC]">
-                <div className="flex items-start gap-3">
-                  <MapPin className="w-5 h-5 text-[#CEAB5D] shrink-0 mt-0.5" aria-hidden="true" />
-                  <div>
-                    <strong className="text-white block">Adresse postale</strong>
-                    {MFR_INFO.addressLine}
-                    <br />
-                    {MFR_INFO.postalCity}
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <Phone className="w-5 h-5 text-[#CEAB5D] shrink-0 mt-0.5" aria-hidden="true" />
-                  <div>
-                    <strong className="text-white block">Téléphone</strong>
-                    <a
-                      href={MFR_INFO.phoneHref}
-                      className="text-base font-bold text-[#ECC747] hover:underline"
-                    >
-                      {MFR_INFO.phone}
-                    </a>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <Mail className="w-5 h-5 text-[#CEAB5D] shrink-0 mt-0.5" aria-hidden="true" />
-                  <div>
-                    <strong className="text-white block">Email</strong>
-                    <a
-                      href={`mailto:${MFR_INFO.email}`}
-                      className="hover:text-[#ECC747] transition-colors break-all"
-                    >
-                      {MFR_INFO.email}
-                    </a>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <Clock className="w-5 h-5 text-[#CEAB5D] shrink-0 mt-0.5" aria-hidden="true" />
-                  <div>
-                    <strong className="text-white block">Accueil & Secrétariat</strong>
-                    {MFR_INFO.hours}
-                  </div>
-                </div>
-              </address>
             </div>
 
             <div className="rounded-3xl bg-[#FBF7EE] border border-[#E6D19F] p-6 space-y-3">

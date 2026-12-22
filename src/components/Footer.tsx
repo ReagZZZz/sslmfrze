@@ -13,9 +13,9 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
     <footer className="bg-[#101820] text-[#EDE6DC] border-t border-[#222C36]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 pb-12 border-b border-white/10">
-          {/* Colonne Identité — Logo officiel MFR */}
+          {/* Colonne Identité — Logo officiel MFR en version blanche sur fond sombre (charte MFR) */}
           <div className="lg:col-span-4 space-y-5">
-            <MfrLogo />
+            <MfrLogo variant="blanc" className="px-0 py-0" />
             <p className="text-sm leading-relaxed text-[#CBD4DD]">
               Établissement associatif de formation par alternance sous contrat avec le ministère de l’Agriculture, Centre de Formation d’Apprentis (CFA) et Institut de Formation d’Auxiliaires de Puériculture (IFAP) au cœur de la Manche.
             </p>
