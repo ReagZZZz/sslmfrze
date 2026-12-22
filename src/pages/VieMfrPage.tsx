@@ -5,12 +5,11 @@ import {
   Compass,
   Globe2,
   Heart,
-  ShieldCheck,
   Sparkles,
   Users,
   UtensilsCrossed,
 } from 'lucide-react';
-import { MFR_INFO } from '../data/mfrData';
+import { PartnerLogos } from '../components/PartnerLogos';
 
 interface VieMfrPageProps {
   onGoToContact: () => void;
@@ -171,20 +170,7 @@ export const VieMfrPage: React.FC<VieMfrPageProps> = ({ onGoToContact }) => {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              {MFR_INFO.labels.map((label) => (
-                <div
-                  key={label.name}
-                  className="rounded-2xl bg-[#F7F4EF] border border-[#EDE6DC] p-4 flex items-start gap-3"
-                >
-                  <ShieldCheck className="w-5 h-5 text-[#2F634A] shrink-0 mt-0.5" aria-hidden="true" />
-                  <div>
-                    <div className="font-display font-bold text-sm text-[#101820]">{label.name}</div>
-                    <div className="text-xs text-[#4A5562] mt-0.5">{label.detail}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <PartnerLogos variant="detailed" />
 
             <div className="flex flex-wrap items-center gap-4 pt-2 text-sm text-[#222C36]">
               <span className="inline-flex items-center gap-1.5 font-medium">

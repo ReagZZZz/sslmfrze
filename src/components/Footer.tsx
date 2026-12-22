@@ -1,7 +1,8 @@
 import React from 'react';
-import { ArrowUpRight, Clock, Mail, MapPin, Phone, ShieldCheck } from 'lucide-react';
+import { ArrowUpRight, Clock, Mail, MapPin, Phone } from 'lucide-react';
 import { MFR_INFO, PageId } from '../data/mfrData';
 import { MfrLogo } from './MfrLogo';
+import { PartnerLogos } from './PartnerLogos';
 
 interface FooterProps {
   onNavigate: (page: PageId) => void;
@@ -12,24 +13,12 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
     <footer className="bg-[#101820] text-[#EDE6DC] border-t border-[#222C36]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 pb-12 border-b border-white/10">
-          {/* Colonne Identité — Logo obligatoirement sur fond blanc */}
+          {/* Colonne Identité — Logo officiel MFR */}
           <div className="lg:col-span-4 space-y-5">
             <MfrLogo />
             <p className="text-sm leading-relaxed text-[#CBD4DD]">
               Établissement associatif de formation par alternance sous contrat avec le ministère de l’Agriculture, Centre de Formation d’Apprentis (CFA) et Institut de Formation d’Auxiliaires de Puériculture (IFAP) au cœur de la Manche.
             </p>
-            <div className="flex flex-wrap gap-2">
-              {MFR_INFO.labels.map((label) => (
-                <span
-                  key={label.name}
-                  title={label.detail}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-2.5 py-1 text-xs font-medium text-white border border-white/10"
-                >
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#CEAB5D]" aria-hidden="true" />
-                  {label.name}
-                </span>
-              ))}
-            </div>
           </div>
 
           {/* Colonne Navigation */}
@@ -142,6 +131,14 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               </div>
             </address>
           </div>
+        </div>
+
+        {/* Bandeau logos officiels : certifications & partenaires institutionnels */}
+        <div className="py-8 border-b border-white/10 space-y-3">
+          <p className="text-xs font-bold uppercase tracking-widest text-[#CEAB5D]">
+            Certifications, labels &amp; partenaires institutionnels
+          </p>
+          <PartnerLogos variant="strip" dark />
         </div>
 
         {/* Bas de pied de page */}

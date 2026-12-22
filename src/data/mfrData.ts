@@ -104,11 +104,42 @@ export const MFR_INFO = {
     lng: -1.419496,
   },
   labels: [
-    { name: 'Qualiopi', detail: 'Actions de formation, apprentissage & VAE' },
-    { name: 'LUCIE 26000', detail: 'Engagement RSE & responsabilité sociétale' },
-    { name: 'L’Aventure du Vivant', detail: 'Enseignement agricole sous contrat' },
-    { name: 'Erasmus+', detail: 'Mobilité européenne des apprenants' },
-    { name: 'Région Normandie', detail: 'Partenaire formation & apprentissage' },
+    {
+      name: 'Qualiopi',
+      detail: 'Actions de formation, apprentissage & VAE',
+      logo: '/images/logos/qualiopi.png',
+      alt: 'Qualiopi processus certifié République Française — Actions de formation, Actions de formation par apprentissage, VAE',
+    },
+    {
+      name: 'LUCIE 26000',
+      detail: 'Engagement RSE & responsabilité sociétale',
+      logo: '/images/logos/lucie-26000.png',
+      alt: 'Label LUCIE 26000 — Responsabilité sociétale des organisations',
+    },
+    {
+      name: 'L’Aventure du Vivant',
+      detail: 'Enseignement agricole sous contrat',
+      logo: '/images/logos/aventure-du-vivant.png',
+      alt: 'L’Aventure du Vivant — Enseignement agricole, les métiers grandeur nature',
+    },
+    {
+      name: 'Région Normandie',
+      detail: 'Partenaire formation & apprentissage',
+      logo: '/images/logos/region-normandie.jpg',
+      alt: 'Logo Région Normandie',
+    },
+    {
+      name: 'La Manche — Le Département',
+      detail: 'Collectivité partenaire du territoire',
+      logo: '/images/logos/la-manche.jpg',
+      alt: 'Logo La Manche — Le Département',
+    },
+    {
+      name: 'Union européenne — Erasmus+',
+      detail: 'Cofinancé par l’Union européenne — Mobilité des apprenants',
+      logo: '/images/logos/union-europeenne-erasmus.png',
+      alt: 'Cofinancé par l’Union européenne',
+    },
   ],
 } as const;
 

@@ -27,6 +27,7 @@ import {
 import { AlternanceVisual } from '../components/AlternanceVisual';
 import { AnimatedCounter } from '../components/AnimatedCounter';
 import { FormationCard } from '../components/FormationCard';
+import { PartnerLogos } from '../components/PartnerLogos';
 
 interface HomePageProps {
   selectedProfile: UserProfile;
@@ -675,6 +676,29 @@ export const HomePage: React.FC<HomePageProps> = ({
               Contacter la MFR
             </button>
           </div>
+        </div>
+      </section>
+
+      {/* =================================================================
+          8. LABELS, CERTIFICATIONS & PARTENAIRES INSTITUTIONNELS
+         ================================================================= */}
+      <section
+        aria-labelledby="partenaires-title"
+        className="py-12 lg:py-16 bg-[#F7F4EF] border-t border-[#EDE6DC]"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+          <div className="text-center space-y-1.5">
+            <p className="text-xs font-bold uppercase tracking-widest text-[#8B651B]">
+              Gages de qualité &amp; ancrage territorial
+            </p>
+            <h2
+              id="partenaires-title"
+              className="font-display text-xl sm:text-2xl font-bold text-[#101820]"
+            >
+              Nos certifications, labels &amp; partenaires institutionnels
+            </h2>
+          </div>
+          <PartnerLogos variant="strip" />
         </div>
       </section>
     </div>
