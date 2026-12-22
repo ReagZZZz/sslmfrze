@@ -1,4 +1,7 @@
 @import "tailwindcss";
+/* Polices hébergées avec le site : aucune requête (ni adresse IP de visiteur) envoyée à Google. */
+@import "@fontsource-variable/roboto-slab";
+@import "@fontsource-variable/roboto";
 
 /* ==========================================================================
    DESIGN SYSTEM OFFICIEL — MFR DE SAINT-SAUVEUR-VILLAGES
@@ -8,8 +11,8 @@
 
 @theme {
   /* Typographies officielles MFR */
-  --font-display: "Roboto Slab", Georgia, serif;
-  --font-sans: "Roboto", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Roboto Slab Variable", Georgia, serif;
+  --font-sans: "Roboto Variable", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 
   /* Couleur principale — Ocre MFR */
   --color-mfr-ocre: #ceab5d;

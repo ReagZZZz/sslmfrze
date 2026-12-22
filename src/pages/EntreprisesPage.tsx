@@ -313,6 +313,7 @@ export const EntreprisesPage: React.FC = () => {
                   </label>
                   <input
                     id="offer-company"
+                    maxLength={150}
                     required
                     value={companyName}
                     onChange={(e) => setCompanyName(e.target.value)}
@@ -326,6 +327,7 @@ export const EntreprisesPage: React.FC = () => {
                   </label>
                   <input
                     id="offer-city"
+                    maxLength={100}
                     required
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
@@ -342,6 +344,7 @@ export const EntreprisesPage: React.FC = () => {
                   </label>
                   <input
                     id="offer-contact"
+                    maxLength={100}
                     required
                     value={contactName}
                     onChange={(e) => setContactName(e.target.value)}
@@ -355,6 +358,7 @@ export const EntreprisesPage: React.FC = () => {
                   </label>
                   <input
                     id="offer-email"
+                    maxLength={254}
                     type="email"
                     required
                     value={email}
@@ -369,6 +373,7 @@ export const EntreprisesPage: React.FC = () => {
                   </label>
                   <input
                     id="offer-phone"
+                    maxLength={30}
                     type="tel"
                     required
                     value={phone}
@@ -421,6 +426,7 @@ export const EntreprisesPage: React.FC = () => {
                 </label>
                 <textarea
                   id="offer-desc"
+                  maxLength={3000}
                   required
                   rows={4}
                   value={description}

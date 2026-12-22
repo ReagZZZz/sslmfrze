@@ -402,6 +402,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ preselectedFormation =
                           </label>
                           <input
                             id="contact-firstname"
+                            maxLength={100}
                             required
                             value={firstName}
                             onChange={(e) => setFirstName(e.target.value)}
@@ -418,6 +419,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ preselectedFormation =
                           </label>
                           <input
                             id="contact-lastname"
+                            maxLength={100}
                             required
                             value={lastName}
                             onChange={(e) => setLastName(e.target.value)}
@@ -437,6 +439,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ preselectedFormation =
                           </label>
                           <input
                             id="contact-email"
+                            maxLength={254}
                             type="email"
                             required
                             value={email}
@@ -454,6 +457,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ preselectedFormation =
                           </label>
                           <input
                             id="contact-phone"
+                            maxLength={30}
                             type="tel"
                             required
                             value={phone}
@@ -473,6 +477,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ preselectedFormation =
                         </label>
                         <textarea
                           id="contact-message"
+                          maxLength={2000}
                           rows={3}
                           value={message}
                           onChange={(e) => setMessage(e.target.value)}

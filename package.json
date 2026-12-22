@@ -7,11 +7,15 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "test": "vite build && node --test",
     "preview": "vite preview",
     "server": "node server.js --port=3001",
-    "start": "node server.js"
+    "start": "node server.js",
+    "deploy": "npm run build && node --test && wrangler deploy"
   },
   "dependencies": {
+    "@fontsource-variable/roboto": "^5.3.1",
+    "@fontsource-variable/roboto-slab": "^5.3.1",
     "@vis.gl/react-google-maps": "^1.5.2",
     "express": "^4.21.2",
     "lucide-react": "^0.475.0",
@@ -26,6 +30,7 @@
     "@vitejs/plugin-react": "^4.3.4",
     "tailwindcss": "^4.0.9",
     "typescript": "^5.7.3",
-    "vite": "^6.2.0"
+    "vite": "^6.2.0",
+    "wrangler": "^4.176.2"
   }
 }

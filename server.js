@@ -1,176 +1,109 @@
-import crypto from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
+import api from './worker/index.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const distDir = path.join(__dirname, 'dist');
 try {
   process.loadEnvFile?.(path.join(__dirname, '.env'));
 } catch (err) {
   if (err?.code !== 'ENOENT') throw err;
 }
 
-const app = express();
-app.use(express.json({ limit: '16kb' }));
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const TRAVEL_MODES = new Set(['DRIVE', 'WALK', 'BICYCLE', 'TRANSIT', 'TWO_WHEELER']);
-const MODE_ALIAS = { DRIVING: 'DRIVE', WALKING: 'WALK', BICYCLING: 'BICYCLE' };
-const PLACE_ID_RE = /^[A-Za-z0-9_-]{1,256}$/;
-
-const toLatLng = (c) => {
-  const latitude = c?.latitude ?? c?.lat;
-  const longitude = c?.longitude ?? c?.lng;
-  return Number.isFinite(latitude) &&
-    Math.abs(latitude) <= 90 &&
-    Number.isFinite(longitude) &&
-    Math.abs(longitude) <= 180
-    ? { latitude, longitude }
-    : null;
-};
-
-const toWaypoint = (w) => {
-  if (typeof w === 'string' && w.trim() && w.length <= 300) {
-    return { address: w.trim() };
-  }
-  const placeId = typeof w?.placeId === 'string' ? w.placeId.replace(/^places\//, '') : '';
-  if (PLACE_ID_RE.test(placeId)) return { placeId };
-  const latLng = toLatLng(w);
-  return latLng ? { location: { latLng } } : null;
-};
-
-// Endpoint de santé
-app.get('/api/health', (_req, res) => {
-  res.json({ status: 'ok', service: 'mfr-saint-sauveur-villages' });
-});
-
-// Proxy sécurisé Google Maps Routes API (clé serveur GOOGLE_MAPS_API_KEY uniquement)
-app.post('/api/routes', async (req, res) => {
-  const apiKey = process.env.GOOGLE_MAPS_API_KEY;
-  if (!apiKey) {
-    return res.status(503).json({
-      error:
-        'Le calcul d’itinéraire en direct nécessite la configuration de GOOGLE_MAPS_API_KEY côté serveur. Vous pouvez toutefois ouvrir l’itinéraire directement dans Google Maps.',
-    });
-  }
-
-  const origin = toWaypoint(req.body?.origin);
-  const destination = toWaypoint(req.body?.destination);
-  const rawMode =
-    req.body?.travelMode === undefined
-      ? 'DRIVE'
-      : typeof req.body.travelMode === 'string'
-      ? req.body.travelMode.toUpperCase()
-      : '';
-  const travelMode = MODE_ALIAS[rawMode] ?? rawMode;
-
-  if (!origin || !destination || !TRAVEL_MODES.has(travelMode)) {
-    return res.status(400).json({
-      error: 'Veuillez saisir une adresse de départ valide pour calculer votre itinéraire.',
-    });
-  }
-
+// En-têtes de sécurité générés au build, communs à Cloudflare et à Express (voir vite.config.ts).
+function readPageHeaders() {
   try {
-    const upstream = await fetch('https://routes.googleapis.com/directions/v2:computeRoutes', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Goog-Api-Key': apiKey,
-        'X-Goog-FieldMask': 'routes.distanceMeters,routes.duration,routes.polyline.encodedPolyline',
-      },
-      body: JSON.stringify({ origin, destination, travelMode }),
-    });
-    const data = await upstream.json().catch(() => ({}));
-    if (!upstream.ok) {
-      return res.status(upstream.status).json({
-        error: data?.error?.message ?? 'Erreur lors du calcul d’itinéraire Google Maps.',
-      });
+    const file = readFileSync(path.join(distDir, '_headers'), 'utf8');
+    return Object.fromEntries(
+      Array.from(file.matchAll(/^ {2}([\w-]+): (.+)$/gm), ([, name, value]) => [name, value])
+    );
+  } catch (err) {
+    if (err?.code !== 'ENOENT') throw err;
+    console.warn('dist/_headers est absent : lancez le build avant de servir les pages.');
+    return {};
+  }
+}
+
+// Équivalent en mémoire du limiteur de débit Cloudflare (voir « ratelimits » dans wrangler.jsonc).
+const RATE_LIMIT = 20;
+const RATE_PERIOD_MS = 60_000;
+const hits = new Map();
+let periodEnd = 0;
+const rateLimiter = {
+  async limit({ key }) {
+    const now = Date.now();
+    if (now >= periodEnd) {
+      hits.clear();
+      periodEnd = now + RATE_PERIOD_MS;
     }
-    return res.status(200).json(data);
-  } catch {
-    return res.status(502).json({
-      error: 'Impossible de joindre le service d’itinéraire pour le moment.',
-    });
-  }
+    const count = (hits.get(key) ?? 0) + 1;
+    hits.set(key, count);
+    return { success: count <= RATE_LIMIT };
+  },
+};
+
+const app = express();
+app.disable('x-powered-by');
+// Cloud Run inscrit l'IP réelle du visiteur en dernier dans X-Forwarded-For.
+if (process.env.K_SERVICE) app.set('trust proxy', 1);
+
+const pageHeaders = readPageHeaders();
+app.use((_req, res, next) => {
+  res.set(pageHeaders);
+  next();
 });
 
-// Réception validée des demandes de pré-inscription / Portes Ouvertes / contact
-app.post('/api/inscriptions', (req, res) => {
-  const { firstName, lastName, email, phone, formation, requestType } = req.body ?? {};
-  if (
-    typeof firstName !== 'string' ||
-    firstName.trim().length < 1 ||
-    typeof lastName !== 'string' ||
-    lastName.trim().length < 1 ||
-    typeof email !== 'string' ||
-    !EMAIL_RE.test(email.trim()) ||
-    typeof phone !== 'string' ||
-    phone.trim().length < 8
-  ) {
-    return res.status(400).json({
-      error: 'Merci de vérifier vos nom, prénom, email et numéro de téléphone.',
-    });
+// API : même code que le Worker Cloudflare.
+const env = {
+  GOOGLE_MAPS_API_KEY: process.env.GOOGLE_MAPS_API_KEY,
+  API_RATE_LIMITER: rateLimiter,
+};
+app.use(
+  '/api',
+  express.raw({ type: () => true, limit: '16kb', inflate: false }),
+  async (req, res, next) => {
+    try {
+      const headers = new Headers(req.headers);
+      headers.set('CF-Connecting-IP', req.ip ?? ''); // écrase toute valeur fournie par le client
+      const response = await api.fetch(
+        new Request(new URL(req.originalUrl, 'http://localhost'), {
+          method: req.method,
+          headers,
+          body: req.method === 'POST' && Buffer.isBuffer(req.body) ? req.body : undefined,
+        }),
+        env
+      );
+      res.status(response.status).set(Object.fromEntries(response.headers));
+      res.send(Buffer.from(await response.arrayBuffer()));
+    } catch (err) {
+      next(err);
+    }
   }
-
-  const reference = `MFR-${new Date().getFullYear()}-${crypto
-    .randomBytes(3)
-    .toString('hex')
-    .toUpperCase()}`;
-
-  return res.status(201).json({
-    ok: true,
-    reference,
-    receivedAt: new Date().toISOString(),
-    summary: {
-      requestType: String(requestType || 'contact').slice(0, 60),
-      formation: String(formation || '').slice(0, 140),
-    },
-  });
-});
-
-// Réception validée des offres de stage / apprentissage déposées par les entreprises
-app.post('/api/offres', (req, res) => {
-  const { companyName, contactName, email, phone, city, description } = req.body ?? {};
-  if (
-    typeof companyName !== 'string' ||
-    companyName.trim().length < 2 ||
-    typeof contactName !== 'string' ||
-    contactName.trim().length < 2 ||
-    typeof email !== 'string' ||
-    !EMAIL_RE.test(email.trim()) ||
-    typeof phone !== 'string' ||
-    phone.trim().length < 8 ||
-    typeof city !== 'string' ||
-    city.trim().length < 2 ||
-    typeof description !== 'string' ||
-    description.trim().length < 10
-  ) {
-    return res.status(400).json({
-      error:
-        'Merci de renseigner tous les champs obligatoires (dont une brève description des missions).',
-    });
-  }
-
-  const reference = `OFFRE-${new Date().getFullYear()}-${crypto
-    .randomBytes(3)
-    .toString('hex')
-    .toUpperCase()}`;
-
-  return res.status(201).json({
-    ok: true,
-    reference,
-    receivedAt: new Date().toISOString(),
-  });
-});
+);
 
 // Service des fichiers statiques Vite build (dist/)
-const distDir = path.join(__dirname, 'dist');
 app.use(express.static(distDir));
 app.use((req, res, next) => {
-  if (req.method !== 'GET' || req.path.startsWith('/api/')) return next();
+  if (req.method !== 'GET') return next();
   res.sendFile(path.join(distDir, 'index.html'), (err) => {
     if (err) next();
   });
+});
+
+// Dernier recours : jamais de trace de pile vers le client.
+app.use((err, _req, res, next) => {
+  if (res.headersSent) return next(err);
+  const status = err?.status >= 400 && err.status < 500 ? err.status : 500;
+  if (status === 500) console.error(err);
+  const error =
+    status === 413
+      ? 'Votre message est trop volumineux.'
+      : status === 500
+      ? 'Une erreur interne est survenue. Merci de réessayer.'
+      : 'Requête invalide.';
+  res.status(status).json({ error });
 });
 
 const portArg = process.argv.find((a) => a.startsWith('--port='))?.split('=')[1];

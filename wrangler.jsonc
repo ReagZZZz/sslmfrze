@@ -1,0 +1,33 @@
+/**
+ * Configuration Cloudflare Workers — MFR de Saint-Sauveur-Villages
+ * Sert la SPA React buildée dans ./dist via Workers Static Assets + Worker API (/api/*).
+ * Déploiement : `npm run deploy`.
+ */
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "mfr-saint-sauveur-villages",
+  "main": "./worker/index.js",
+  "compatibility_date": "2026-12-20",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  // Par visiteur et par endpoint. Sans ce binding, /api/routes (facturé par Google) reste fermé.
+  "ratelimits": [
+    {
+      "name": "API_RATE_LIMITER",
+      "namespace_id": "50490",
+      "simple": { "limit": 20, "period": 60 }
+    }
+  ],
+  "workers_dev": true,
+  // Les anciennes versions du site ne restent pas joignables par une URL d'aperçu.
+  "preview_urls": false,
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true },
+    "traces": { "enabled": true, "head_sampling_rate": 0.05 },
+    "issues": { "enabled": true }
+  }
+}

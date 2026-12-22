@@ -1,233 +1,254 @@
 /**
- * Cloudflare Worker — MFR de Saint-Sauveur-Villages
- * Gère les endpoints API (/api/*) devant Workers Static Assets (SPA React).
+ * API du site — MFR de Saint-Sauveur-Villages
+ * Implémentation unique des endpoints /api/* : exécutée par Cloudflare Workers en production
+ * et par server.js (Express) en développement ou sur Cloud Run.
  */
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const TRAVEL_MODES = new Set(['DRIVE', 'WALK', 'BICYCLE', 'TRANSIT', 'TWO_WHEELER']);
-const MODE_ALIAS = { DRIVING: 'DRIVE', WALKING: 'WALK', BICYCLING: 'BICYCLE' };
-const PLACE_ID_RE = /^[A-Za-z0-9_-]{1,256}$/;
+const MAX_BODY_BYTES = 16 * 1024;
+const MFR_LOCATION = { latitude: 49.129508, longitude: -1.419496 };
+const REQUEST_TYPES = new Set(['portes-ouvertes', 'pre-inscription', 'question']);
 
-function json(data, status = 200) {
+// Le point est exclu de chaque segment : aucun retour arrière exponentiel ou quadratique (ReDoS).
+const EMAIL_RE = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
+// Caractères de contrôle et marques de direction, jamais légitimes dans un formulaire.
+const INVISIBLE_RE =
+  /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u200B\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
+
+/** Erreur dont le message peut être montré au visiteur. */
+class HttpError extends Error {
+  constructor(status, message, headers) {
+    super(message);
+    this.status = status;
+    this.headers = headers;
+  }
+}
+
+function json(data, status = 200, headers = {}) {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store',
+      'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
+      'X-Content-Type-Options': 'nosniff',
+      ...headers,
     },
   });
 }
 
-function randomHex(bytes = 3) {
-  const arr = new Uint8Array(bytes);
-  crypto.getRandomValues(arr);
-  return Array.from(arr, (b) => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+function reference(prefix) {
+  const bytes = crypto.getRandomValues(new Uint8Array(3));
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  return `${prefix}-${new Date().getFullYear()}-${hex.toUpperCase()}`;
 }
 
-function toLatLng(c) {
-  const latitude = c?.latitude ?? c?.lat;
-  const longitude = c?.longitude ?? c?.lng;
-  return Number.isFinite(latitude) &&
-    Math.abs(latitude) <= 90 &&
-    Number.isFinite(longitude) &&
-    Math.abs(longitude) <= 180
-    ? { latitude, longitude }
-    : null;
+/* ---------- Validation (mêmes longueurs maximales que les maxLength des formulaires) ---------- */
+
+/** Texte ramené à une seule ligne, sans caractère invisible. Toute autre valeur devient ''. */
+function cleanLine(value) {
+  return typeof value === 'string' ? value.replace(INVISIBLE_RE, '').replace(/\s+/g, ' ').trim() : '';
 }
 
-function toWaypoint(w) {
-  if (typeof w === 'string' && w.trim() && w.length <= 300) {
-    return { address: w.trim() };
+function hasLength(text, min, max) {
+  return text.length >= min && text.length <= max;
+}
+
+function isEmail(text) {
+  return text.length <= 254 && EMAIL_RE.test(text);
+}
+
+/** 8 à 15 chiffres, séparateurs usuels admis : « 02 33 … », « +33 (0)2-33-… ». */
+function isPhone(text) {
+  return /^\+?\d{8,15}$/.test(text.replace(/[\s.()/-]/g, ''));
+}
+
+/* ---------- Protections communes à tous les envois ---------- */
+
+/**
+ * Refuse les envois déclenchés par un autre site. Un navigateur ne peut émettre ce Content-Type
+ * vers un autre domaine sans accord CORS, et renseigne lui-même Sec-Fetch-Site.
+ */
+function assertSameOriginJson(headers) {
+  const site = headers.get('sec-fetch-site');
+  if (site && site !== 'same-origin') throw new HttpError(403, 'Requête refusée.');
+
+  const type = (headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
+  if (type !== 'application/json') throw new HttpError(415, 'Format de requête non pris en charge.');
+}
+
+/** Un abonné IPv6 dispose d'un réseau /64 entier : on compte par réseau, pas par adresse. */
+function clientNetwork(ip) {
+  if (!ip.includes(':') || ip.includes('.')) return ip; // IPv4, éventuellement notée ::ffff:a.b.c.d
+  const [start, end = []] = ip.split('::').map((part) => part.split(':').filter(Boolean));
+  const zeros = Array(Math.max(0, 8 - start.length - end.length)).fill('0');
+  return [...start, ...zeros, ...end].slice(0, 4).join(':');
+}
+
+async function assertNotRateLimited(request, env, pathname) {
+  const ip = request.headers.get('cf-connecting-ip') ?? '';
+  const result = await env.API_RATE_LIMITER?.limit({ key: `${pathname}:${clientNetwork(ip)}` });
+  if (result?.success === false) {
+    throw new HttpError(
+      429,
+      'Trop de demandes en peu de temps. Merci de patienter une minute avant de réessayer.',
+      { 'Retry-After': '60' }
+    );
   }
-  const placeId = typeof w?.placeId === 'string' ? w.placeId.replace(/^places\//, '') : '';
-  if (PLACE_ID_RE.test(placeId)) return { placeId };
-  const latLng = toLatLng(w);
-  return latLng ? { location: { latLng } } : null;
 }
 
-async function handleRoutes(request, env) {
-  const apiKey = env?.GOOGLE_MAPS_API_KEY;
-  if (!apiKey) {
-    return json(
-      {
-        error:
-          'Le calcul d’itinéraire en direct nécessite la configuration du secret GOOGLE_MAPS_API_KEY côté serveur. Vous pouvez toutefois ouvrir l’itinéraire directement dans Google Maps.',
-      },
-      503
+/** Lit le corps sans jamais dépasser MAX_BODY_BYTES en mémoire. */
+async function readJson(request) {
+  const decoder = new TextDecoder();
+  let text = '';
+  let size = 0;
+  for await (const chunk of request.body ?? []) {
+    size += chunk.byteLength;
+    if (size > MAX_BODY_BYTES) throw new HttpError(413, 'Votre message est trop volumineux.');
+    text += decoder.decode(chunk, { stream: true });
+  }
+
+  let data;
+  try {
+    data = JSON.parse(text + decoder.decode());
+  } catch {
+    data = null;
+  }
+  if (typeof data !== 'object' || data === null) {
+    throw new HttpError(400, 'Corps de requête JSON invalide.');
+  }
+  return data;
+}
+
+/* ---------- Endpoints ---------- */
+
+async function fetchGoogleRoute(address, apiKey) {
+  const response = await fetch('https://routes.googleapis.com/directions/v2:computeRoutes', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Goog-Api-Key': apiKey,
+      'X-Goog-FieldMask': 'routes.distanceMeters,routes.duration,routes.polyline.encodedPolyline',
+    },
+    // Destination et mode imposés : la clé facturée ne sert qu'à venir à la MFR.
+    body: JSON.stringify({
+      origin: { address },
+      destination: { location: { latLng: MFR_LOCATION } },
+      travelMode: 'DRIVE',
+    }),
+    signal: AbortSignal.timeout(8000),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(`Google Routes ${response.status} ${data?.error?.status ?? ''}`);
+  return data;
+}
+
+async function handleRoutes(body, env) {
+  // Appel facturé : jamais sans clé, ni sans limiteur de débit.
+  if (!env.GOOGLE_MAPS_API_KEY || !env.API_RATE_LIMITER) {
+    throw new HttpError(
+      503,
+      'Le calcul d’itinéraire n’est pas disponible pour le moment. Vous pouvez ouvrir l’itinéraire directement dans Google Maps.'
     );
   }
 
-  let body;
-  try {
-    body = await request.json();
-  } catch {
-    return json({ error: 'Corps de requête JSON invalide.' }, 400);
-  }
-
-  const origin = toWaypoint(body?.origin);
-  const destination = toWaypoint(body?.destination);
-  const rawMode =
-    body?.travelMode === undefined
-      ? 'DRIVE'
-      : typeof body.travelMode === 'string'
-      ? body.travelMode.toUpperCase()
-      : '';
-  const travelMode = MODE_ALIAS[rawMode] ?? rawMode;
-
-  if (!origin || !destination || !TRAVEL_MODES.has(travelMode)) {
-    return json(
-      { error: 'Veuillez saisir une adresse de départ valide pour calculer votre itinéraire.' },
-      400
+  const origin = cleanLine(body.origin);
+  if (!hasLength(origin, 1, 200)) {
+    throw new HttpError(
+      400,
+      'Veuillez saisir une adresse de départ valide pour calculer votre itinéraire.'
     );
   }
 
   try {
-    const upstream = await fetch('https://routes.googleapis.com/directions/v2:computeRoutes', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Goog-Api-Key': apiKey,
-        'X-Goog-FieldMask': 'routes.distanceMeters,routes.duration,routes.polyline.encodedPolyline',
-      },
-      body: JSON.stringify({ origin, destination, travelMode }),
-    });
-    const data = await upstream.json().catch(() => ({}));
-    if (!upstream.ok) {
-      return json(
-        { error: data?.error?.message ?? 'Erreur lors du calcul d’itinéraire Google Maps.' },
-        upstream.status
-      );
-    }
-    return json(data, 200);
-  } catch {
-    return json({ error: 'Impossible de joindre le service d’itinéraire pour le moment.' }, 502);
+    return json(await fetchGoogleRoute(origin, env.GOOGLE_MAPS_API_KEY));
+  } catch (err) {
+    // Le détail reste dans les journaux : il peut révéler le projet Google Cloud.
+    console.error('Calcul d’itinéraire impossible :', err?.message);
+    throw new HttpError(
+      502,
+      'Itinéraire introuvable pour cette adresse. Vérifiez-la, ou ouvrez l’itinéraire directement dans Google Maps.'
+    );
   }
 }
 
-async function handleInscriptions(request) {
-  let body;
-  try {
-    body = await request.json();
-  } catch {
-    return json({ error: 'Corps de requête JSON invalide.' }, 400);
-  }
-
-  const { firstName, lastName, email, phone, formation, requestType } = body ?? {};
+function handleInscriptions(body) {
+  const { requestType } = body;
+  const formation = cleanLine(body.formation);
   if (
-    typeof firstName !== 'string' ||
-    firstName.trim().length < 1 ||
-    typeof lastName !== 'string' ||
-    lastName.trim().length < 1 ||
-    typeof email !== 'string' ||
-    !EMAIL_RE.test(email.trim()) ||
-    typeof phone !== 'string' ||
-    phone.trim().length < 8
+    !hasLength(cleanLine(body.firstName), 1, 100) ||
+    !hasLength(cleanLine(body.lastName), 1, 100) ||
+    !isEmail(cleanLine(body.email)) ||
+    !isPhone(cleanLine(body.phone)) ||
+    !hasLength(formation, 0, 200) ||
+    !REQUEST_TYPES.has(requestType)
   ) {
-    return json(
-      { error: 'Merci de vérifier vos nom, prénom, email et numéro de téléphone.' },
-      400
-    );
+    throw new HttpError(400, 'Merci de vérifier vos nom, prénom, email et numéro de téléphone.');
   }
 
-  const reference = `MFR-${new Date().getFullYear()}-${randomHex(3)}`;
-  console.log(
-    JSON.stringify({
-      event: 'inscription_received',
-      reference,
-      requestType: String(requestType || 'contact').slice(0, 60),
-      formation: String(formation || '').slice(0, 140),
-    })
-  );
-
+  const ref = reference('MFR');
+  console.log(JSON.stringify({ event: 'inscription_received', reference: ref, requestType, formation }));
   return json(
     {
       ok: true,
-      reference,
+      reference: ref,
       receivedAt: new Date().toISOString(),
-      summary: {
-        requestType: String(requestType || 'contact').slice(0, 60),
-        formation: String(formation || '').slice(0, 140),
-      },
+      summary: { requestType, formation },
     },
     201
   );
 }
 
-async function handleOffres(request) {
-  let body;
-  try {
-    body = await request.json();
-  } catch {
-    return json({ error: 'Corps de requête JSON invalide.' }, 400);
-  }
-
-  const { companyName, contactName, email, phone, city, description } = body ?? {};
+function handleOffres(body) {
+  const city = cleanLine(body.city);
   if (
-    typeof companyName !== 'string' ||
-    companyName.trim().length < 2 ||
-    typeof contactName !== 'string' ||
-    contactName.trim().length < 2 ||
-    typeof email !== 'string' ||
-    !EMAIL_RE.test(email.trim()) ||
-    typeof phone !== 'string' ||
-    phone.trim().length < 8 ||
-    typeof city !== 'string' ||
-    city.trim().length < 2 ||
-    typeof description !== 'string' ||
-    description.trim().length < 10
+    !hasLength(cleanLine(body.companyName), 2, 150) ||
+    !hasLength(cleanLine(body.contactName), 2, 100) ||
+    !isEmail(cleanLine(body.email)) ||
+    !isPhone(cleanLine(body.phone)) ||
+    !hasLength(city, 2, 100) ||
+    !hasLength(cleanLine(body.description), 10, 3000)
   ) {
-    return json(
-      {
-        error:
-          'Merci de renseigner tous les champs obligatoires (dont une brève description des missions).',
-      },
-      400
+    throw new HttpError(
+      400,
+      'Merci de renseigner tous les champs obligatoires (dont une brève description des missions).'
     );
   }
 
-  const reference = `OFFRE-${new Date().getFullYear()}-${randomHex(3)}`;
-  console.log(
-    JSON.stringify({
-      event: 'entreprise_offer_received',
-      reference,
-      city: city.trim().slice(0, 80),
-    })
-  );
+  const ref = reference('OFFRE');
+  console.log(JSON.stringify({ event: 'entreprise_offer_received', reference: ref, city }));
+  return json({ ok: true, reference: ref, receivedAt: new Date().toISOString() }, 201);
+}
 
-  return json(
-    {
-      ok: true,
-      reference,
-      receivedAt: new Date().toISOString(),
-    },
-    201
-  );
+const POST_HANDLERS = new Map([
+  ['/api/routes', handleRoutes],
+  ['/api/inscriptions', handleInscriptions],
+  ['/api/offres', handleOffres],
+]);
+
+async function route(request, env) {
+  const { method } = request;
+  const { pathname } = new URL(request.url);
+
+  if (pathname === '/api/health' && (method === 'GET' || method === 'HEAD')) {
+    return json({ status: 'ok', service: 'mfr-saint-sauveur-villages' });
+  }
+
+  const handler = method === 'POST' ? POST_HANDLERS.get(pathname) : undefined;
+  if (!handler) throw new HttpError(404, 'Endpoint introuvable.');
+
+  assertSameOriginJson(request.headers);
+  await assertNotRateLimited(request, env, pathname);
+  return handler(await readJson(request), env);
 }
 
 export default {
   async fetch(request, env) {
-    const url = new URL(request.url);
-
-    if (url.pathname === '/api/health' && request.method === 'GET') {
-      return json({ status: 'ok', service: 'mfr-saint-sauveur-villages' });
+    try {
+      return await route(request, env);
+    } catch (err) {
+      if (err instanceof HttpError) return json({ error: err.message }, err.status, err.headers);
+      console.error(err);
+      return json({ error: 'Une erreur interne est survenue. Merci de réessayer.' }, 500);
     }
-
-    if (url.pathname === '/api/routes' && request.method === 'POST') {
-      return handleRoutes(request, env);
-    }
-
-    if (url.pathname === '/api/inscriptions' && request.method === 'POST') {
-      return handleInscriptions(request);
-    }
-
-    if (url.pathname === '/api/offres' && request.method === 'POST') {
-      return handleOffres(request);
-    }
-
-    if (url.pathname.startsWith('/api/')) {
-      return json({ error: 'Endpoint introuvable.' }, 404);
-    }
-
-    return new Response(null, { status: 404 });
   },
 };

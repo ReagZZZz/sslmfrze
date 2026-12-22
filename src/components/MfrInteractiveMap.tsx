@@ -69,7 +69,7 @@ export const MfrInteractiveMap: React.FC = () => {
   const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || 'DEMO_MAP_ID';
 
   const [showInfo, setShowInfo] = useState(true);
-  const [authError, setAuthError] = useState<string | null>(null);
+  const [mapFailed, setMapFailed] = useState(false);
   const [originInput, setOriginInput] = useState('Coutances, France');
   const [routeLoading, setRouteLoading] = useState(false);
   const [routeError, setRouteError] = useState<string | null>(null);
@@ -77,11 +77,7 @@ export const MfrInteractiveMap: React.FC = () => {
 
   useEffect(() => {
     const win = window as unknown as { gm_authFailure?: () => void };
-    win.gm_authFailure = () => {
-      setAuthError(
-        'Échec d’authentification Google Maps (gm_authFailure). Vérifiez les restrictions de votre clé API et les services activés dans Google Cloud Console.'
-      );
-    };
+    win.gm_authFailure = () => setMapFailed(true);
     return () => {
       delete win.gm_authFailure;
     };
@@ -99,14 +95,7 @@ export const MfrInteractiveMap: React.FC = () => {
       const resp = await fetch('/api/routes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          origin,
-          destination: {
-            latitude: MFR_INFO.coordinates.lat,
-            longitude: MFR_INFO.coordinates.lng,
-          },
-          travelMode: 'DRIVE',
-        }),
+        body: JSON.stringify({ origin }),
       });
       const data = await resp.json().catch(() => null);
       if (!resp.ok) {
@@ -172,6 +161,7 @@ export const MfrInteractiveMap: React.FC = () => {
           <input
             id="route-origin"
             type="text"
+            maxLength={200}
             value={originInput}
             onChange={(e) => setOriginInput(e.target.value)}
             placeholder="Votre ville de départ (ex. Coutances, Saint-Lô, Granville…)"
@@ -215,7 +205,7 @@ export const MfrInteractiveMap: React.FC = () => {
       </div>
 
       {/* Zone Carte interactive Google Maps (hauteur explicite obligatoire) */}
-      {!apiKey || authError ? (
+      {!apiKey || mapFailed ? (
         <div
           role="alert"
           className="p-6 sm:p-8 bg-[#FBF7EE] text-[#101820] space-y-4 min-h-[260px] flex flex-col justify-center"
@@ -224,11 +214,10 @@ export const MfrInteractiveMap: React.FC = () => {
             <AlertCircle className="w-6 h-6 text-[#A44A2F] shrink-0 mt-0.5" aria-hidden="true" />
             <div className="space-y-1.5">
               <h3 className="font-display text-base font-bold text-[#101820]">
-                Carte interactive Google Maps en attente de clé API
+                Carte interactive indisponible pour le moment
               </h3>
               <p className="text-sm text-[#222C36] leading-relaxed">
-                {authError ??
-                  'La variable d’environnement VITE_GOOGLE_MAPS_API_KEY n’est pas encore configurée. Ajoutez une clé client Google Maps Platform (restreinte par référent HTTP) dans votre fichier .env pour activer la carte interactive et le marqueur personnalisé.'}
+                Retrouvez-nous directement dans Google Maps, ou appelez-nous au {MFR_INFO.phone} : nous vous guiderons.
               </p>
             </div>
           </div>
