@@ -35,15 +35,20 @@ interface HomePageProps {
   onSelectFormation: (formation: Formation) => void;
 }
 
-const HOME_FILTER_LEVELS: Array<'Toutes' | FormationLevel> = [
-  'Toutes',
-  '4e/3e',
-  'CAP',
-  'Bac Pro',
-  'Post-Bac / DE',
-  'BTS',
-  'Formation continue',
+const HOME_FORMATION_ORDER = [
+  '4e-3e',
+  'cap-aepe',
+  'bac-pro-sapat',
+  'de-auxiliaire-puericulture',
+  'bts-reseau-normandie',
+  'formation-continue',
 ];
+
+const ORDERED_HOME_FORMATIONS = [...FORMATIONS].sort((a, b) => {
+  const idxA = HOME_FORMATION_ORDER.indexOf(a.id);
+  const idxB = HOME_FORMATION_ORDER.indexOf(b.id);
+  return (idxA === -1 ? 99 : idxA) - (idxB === -1 ? 99 : idxB);
+});
 
 export const HomePage: React.FC<HomePageProps> = ({
   selectedProfile,
@@ -51,16 +56,16 @@ export const HomePage: React.FC<HomePageProps> = ({
   onNavigate,
   onSelectFormation,
 }) => {
-  const [quickLevel, setQuickLevel] = useState<'Toutes' | FormationLevel>('Toutes');
+  const [selectedFormationId, setSelectedFormationId] = useState<string>('toutes');
   const [faqCategory, setFaqCategory] = useState<'Toutes' | 'Général' | 'Alternance' | 'Inscription' | 'Internat'>('Toutes');
   const [openFaqId, setOpenFaqId] = useState<string>(FAQ_ITEMS[0].id);
 
   const profileData = PROFILE_GUIDANCE[selectedProfile];
 
   const visibleFormations =
-    quickLevel === 'Toutes'
-      ? FORMATIONS
-      : FORMATIONS.filter((f) => f.level === quickLevel);
+    selectedFormationId === 'toutes'
+      ? ORDERED_HOME_FORMATIONS
+      : ORDERED_HOME_FORMATIONS.filter((f) => f.id === selectedFormationId);
 
   const visibleFaq =
     faqCategory === 'Toutes'
@@ -303,7 +308,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 Des parcours concrets, du collège au Diplôme d’État et aux adultes
               </h2>
               <p className="text-base text-[#4A5562]">
-                Filtrez instantanément selon votre niveau actuel pour comparer les rythmes d’alternance et consulter chaque fiche complète.
+                Sélectionnez une formation pour aller à l’essentiel ou comparez l’ensemble de nos parcours.
               </p>
             </div>
 
@@ -317,34 +322,52 @@ export const HomePage: React.FC<HomePageProps> = ({
             </button>
           </div>
 
-          {/* Filtres rapides par niveau */}
+          {/* Tri direct par formation */}
           <div
-            role="group"
-            aria-label="Filtrer les formations par niveau"
+            role="tablist"
+            aria-label="Trier par formation"
             className="flex flex-wrap gap-2"
           >
-            {HOME_FILTER_LEVELS.map((lvl) => {
-              const active = quickLevel === lvl;
+            <button
+              type="button"
+              role="tab"
+              aria-selected={selectedFormationId === 'toutes'}
+              onClick={() => setSelectedFormationId('toutes')}
+              className={`px-4 py-2 rounded-xl text-sm font-semibold border transition-colors cursor-pointer ${
+                selectedFormationId === 'toutes'
+                  ? 'bg-[#101820] text-white border-[#101820]'
+                  : 'bg-white text-[#222C36] border-[#DFD7CD] hover:border-[#CEAB5D] hover:bg-[#FBF7EE]'
+              }`}
+            >
+              Toutes ({ORDERED_HOME_FORMATIONS.length})
+            </button>
+            {ORDERED_HOME_FORMATIONS.map((formation) => {
+              const active = selectedFormationId === formation.id;
               return (
                 <button
-                  key={lvl}
+                  key={formation.id}
                   type="button"
-                  aria-pressed={active}
-                  onClick={() => setQuickLevel(lvl)}
-                  className={`px-4 py-2 rounded-xl text-sm font-semibold border transition-all cursor-pointer ${
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setSelectedFormationId(formation.id)}
+                  className={`px-4 py-2 rounded-xl text-sm font-semibold border transition-colors cursor-pointer ${
                     active
                       ? 'bg-[#101820] text-white border-[#101820]'
                       : 'bg-white text-[#222C36] border-[#DFD7CD] hover:border-[#CEAB5D] hover:bg-[#FBF7EE]'
                   }`}
                 >
-                  {lvl}
+                  {formation.shortTitle}
                 </button>
               );
             })}
           </div>
 
-          {/* Grille des cartes */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {/* Grille aérée des formations (2 colonnes max pour rester lisible) */}
+          <div
+            className={`grid grid-cols-1 gap-6 ${
+              visibleFormations.length > 1 ? 'md:grid-cols-2' : 'max-w-2xl'
+            }`}
+          >
             {visibleFormations.map((formation) => (
               <FormationCard
                 key={formation.id}
