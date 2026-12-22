@@ -353,6 +353,13 @@ describe('Serveur Express', () => {
     assert.equal(headers.get('x-powered-by'), null);
   });
 
+  test('tant que le site n’est pas officiel, les moteurs de recherche ne l’indexent pas', async () => {
+    for (const path of ['/', '/formations', '/images/mfr-hero-students.jpg']) {
+      const { headers } = await fetch(server.url + path);
+      assert.equal(headers.get('x-robots-tag'), 'noindex', path);
+    }
+  });
+
   test('la limite de débit ne se contourne pas en falsifiant son adresse IP', async () => {
     const statuses = await Promise.all(
       Array.from({ length: 25 }, (_, i) =>
